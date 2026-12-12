@@ -16,10 +16,13 @@
   .txt{font-size:14px;color:#9eb5d1;line-height:1.4}
   .btn{display:block;width:100%;background:#00E5FF;color:#050B14;text-align:center;padding:13px;border-radius:8px;font-weight:bold;font-size:14px;text-decoration:none;border:none;cursor:pointer;margin-top:10px}
   .btn2{display:block;width:100%;background:transparent;color:#00E5FF;text-align:center;padding:12px;border-radius:8px;font-weight:bold;font-size:14px;text-decoration:none;border:1px solid #00E5FF;cursor:pointer;margin-top:10px}
+  input{width:100%;padding:12px;background:#050B14;border:1px solid #00E5FF;color:#fff;border-radius:8px;margin-top:8px;font-size:14px}
+  .bar-bg{width:100%;height:14px;background:#050B14;border:1px solid #00E5FF;border-radius:7px;overflow:hidden;margin:10px 0}
+  .bar-fill{height:100%;background:#00E5FF;width:0%;transition:width .4s;box-shadow:0 0 10px #00E5FF}
   .cap{background:#0B192C;border:1px solid #00E5FF;border-radius:10px;padding:13px;margin-bottom:10px}
   .cap h3{font-size:15px;margin-bottom:4px}
   .cap p{font-size:13px;color:#9eb5d1}
-  .row{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:13px}
+  .row{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:13px}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .card{background:#0B192C;border:1px solid #00E5FF;border-radius:8px;padding:10px;text-align:center}
   .ph{height:110px;background:#060e1a;display:flex;align-items:center;justify-content:center;color:#00E5FF;font-size:12px;margin-bottom:8px;border:1px dashed rgba(0,229,255,.4)}
@@ -34,34 +37,54 @@
 
 <div class="top"><h1>[ SISTEMA · NOAHLEX TATTOO ]</h1></div>
 
+<!-- PESTAÑA 1: PERFIL DEL CAZADOR -->
 <div id="t1" class="tab active">
+  <div id="registro-box" class="box">
+    <div class="title">⚡ DESPERTAR DE CAZADOR</div>
+    <p class="txt">Introduce tu nombre o @ de Instagram para crear tu ficha oficial y acumular XP:</p>
+    <input type="text" id="inp-nombre" placeholder="Ej: @tu_instagram">
+    <button class="btn" onclick="crearPerfil()">Crear mi Ficha de Cazador</button>
+  </div>
+
+  <div id="ficha-box" class="box" style="display:none">
+    <div class="title">[ ESTADO DEL CAZADOR ]</div>
+    <p class="txt">Nombre: <b id="p-nombre" style="color:#fff"></b></p>
+    <p class="txt">Rango: <b id="p-rango" style="color:#00E5FF">Rango E (Aldeano)</b></p>
+    <div class="bar-bg"><div id="p-bar" class="bar-fill"></div></div>
+    <p class="txt" style="font-size:12px"><b id="p-xp" style="color:#fff">0</b> / 7.000 XP · Premio activo: <b id="p-premio" style="color:#FFD700">Juegos gratis</b></p>
+    
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(0,229,255,.2)">
+      <p class="txt" style="font-size:12px">🔑 <b>¿Has venido al estudio?</b> Introduce el código que te dio el tatuador para sumar tus XP:</p>
+      <input type="text" id="inp-code" placeholder="Código de XP (ej: INK500)">
+      <button class="btn2" onclick="canjearCodigo()">Canjear Puntos XP</button>
+    </div>
+  </div>
+
   <div class="box">
-    <div class="title">⚡ NOTIFICACIÓN DEL SISTEMA</div>
-    <p class="txt">Bienvenido, Cazador. Elige tu cápsula en la <b>Mazmorra Gachapón</b>, tira <b>2 veces</b> y elige qué diseño tatuarte a precio especial.</p>
+    <div class="title">📊 TABLA DE RANGOS (1€ = 10 XP)</div>
+    <div class="row"><b>Rango E (0 XP):</b> Acceso a juegos gratis.</div>
+    <div class="row"><b>Rango D (500 XP):</b> Pegatinas + 1 Tirada Bronce gratis.</div>
+    <div class="row"><b>Rango C (1.500 XP):</b> 10% dto. en retratos y espejos.</div>
+    <div class="row"><b>Rango B (3.500 XP):</b> Prioridad agenda + Lámina firmada.</div>
+    <div class="row" style="border:none"><b>Rango S (7.000 XP):</b> Tattoo Mini Gratis o 25% dto.</div>
+  </div>
+</div>
+
+<!-- PESTAÑA 2: MAZMORRA GACHAPÓN -->
+<div id="t2" class="tab">
+  <div class="box">
+    <div class="title">⚔️ MAZMORRA GACHAPÓN</div>
+    <p class="txt">Elige tu cápsula, tira <b>2 veces</b> y elige qué diseño tatuarte a precio especial.</p>
   </div>
   <div class="cap" style="border-color:#CD7F32"><h3 style="color:#CD7F32">🥉 Cápsula Bronce · 1€ (2 Tiradas)</h3><p>Tattoo Mini (5-7 cm) por <b>50€</b> (Antes 80€)</p></div>
   <div class="cap"><h3>💎 Cápsula Plata · 3€ (2 Tiradas) ⭐</h3><p>Tattoo Medio (8-12 cm) por <b>80€</b> (Antes 150€)</p></div>
   <div class="cap" style="border-color:#FFD700"><h3 style="color:#FFD700">👑 Cápsula Oro · 5€ (2 Tiradas)</h3><p>Tattoo Grande (13-18 cm) por <b>150€</b> (Antes 250€)</p></div>
   <div class="box"><p class="txt" style="font-size:12px">⚠️ <b>Reglas:</b> Solo brazos y piernas (excluye costillas, manos, pies y cuello). Sin modificar. 30 días de validez.</p></div>
   <button class="btn2" onclick="oraculo()">🎲 Jugar al Oráculo (Gratis)</button>
-  <a href="https://instagram.com/noahlexander.tattoo" target="_blank" class="btn">⚡ Pedir tirada por Instagram</a>
+  <a href="https://instagram.com" target="_blank" class="btn">⚡ Pedir tirada por Instagram</a>
 </div>
 
-<div id="t2" class="tab">
-  <div class="box">
-    <div class="title">🏆 RANGOS Y EXPERIENCIA (XP)</div>
-    <p class="txt">Cada <b>1€ invertido</b> en tatuajes, retratos o espejos grabados suma <b>+10 XP</b> en tu ficha de socio.</p>
-  </div>
-  <div class="box">
-    <div class="row"><b>Rango E (0-499 XP):</b> Acceso a juegos gratis.</div>
-    <div class="row"><b>Rango D (500-1.499 XP):</b> Pegatinas + 1 Tirada Bronce gratis.</div>
-    <div class="row"><b>Rango C (1.500-3.499 XP):</b> 10% dto. en retratos y espejos.</div>
-    <div class="row"><b>Rango B (3.500-6.999 XP):</b> Prioridad agenda + Lámina firmada.</div>
-    <div class="row" style="border:none"><b>Rango S (+7.000 XP):</b> Tattoo Mini Gratis o 25% dto.</div>
-  </div>
-  <a href="https://instagram.com" target="_blank" class="btn">📝 Registrarme / Consultar mis XP</a>
-</div>
-
+<!-- PESTAÑA 3: CATÁLOGO -->
 <div id="t3" class="tab">
   <div class="box">
     <div class="title">🎨 CATÁLOGO DE DISEÑOS</div>
@@ -75,26 +98,27 @@
   </div>
 </div>
 
+<!-- PESTAÑA 4: CITAS -->
 <div id="t4" class="tab">
   <div class="box">
     <div class="title">🛡️ PRUEBA CON LÁMINA TRANSPARENTE</div>
     <p class="txt"><b>1. Acetato real:</b> Imprimimos tu diseño sobre fondo transparente.<br><br><b>2. Prueba en piel:</b> Te lo pones sobre el brazo o pierna frente al espejo.<br><br><b>3. Tú decides:</b> No tatuamos hasta que estés 100% seguro.</p>
   </div>
-  <a href="https://wa.me/+34650427456" target="_blank" class="btn">📅 Reservar Cita Tatuaje / Gachapón</a>
-  <a href="https://wa.me/+34650427456" target="_blank" class="btn2">🖼️ Encargar Retrato o Espejo (+XP)</a>
+  <a href="https://instagram.com" target="_blank" class="btn">📅 Reservar Cita Tatuaje / Gachapón</a>
+  <a href="https://instagram.com" target="_blank" class="btn2">🖼️ Encargar Retrato o Espejo (+XP)</a>
 </div>
 
 <div id="mod" class="modal">
   <div class="mcard">
-    <div class="title">[ MENSAJE DEL ORÁCULO ]</div>
+    <div class="title" id="mtitle">[ NOTIFICACIÓN ]</div>
     <p id="otxt" style="margin:15px 0;font-size:15px"></p>
-    <button class="btn" onclick="document.getElementById('mod').style.display='none'">Aceptar Misión</button>
+    <button class="btn" onclick="document.getElementById('mod').style.display='none'">Aceptar</button>
   </div>
 </div>
 
 <div class="nav">
-  <button class="active" onclick="ver('t1',this)">⚔️ Mazmorra</button>
-  <button onclick="ver('t2',this)">🏆 Rangos</button>
+  <button class="active" onclick="ver('t1',this)">👤 Mi Perfil</button>
+  <button onclick="ver('t2',this)">⚔️ Mazmorra</button>
   <button onclick="ver('t3',this)">🎨 Catálogo</button>
   <button onclick="ver('t4',this)">📅 Citas</button>
 </div>
@@ -106,18 +130,50 @@ function ver(id,b){
   document.getElementById(id).classList.add('active');
   b.classList.add('active');
 }
-const f=[
-  "¡Misión Aceptada! El Sistema ordena que te tatúes este mes en el brazo.",
-  "Suerte Crítica: Tira hoy en la Cápsula Plata, hay un diseño para ti.",
-  "Aviso: Si te tatúas las costillas recibirás daño crítico. Mejor en pierna.",
-  "Aura +100: Ven a probarte una lámina transparente al estudio sin compromiso.",
-  "Trae a un amigo al estudio y ambos sumaréis +200 XP extras.",
-  "Un retrato o espejo grabado sumará XP directos a tu rango."
-];
-function oraculo(){
-  document.getElementById('otxt').innerText=f[Math.floor(Math.random()*f.length)];
+
+function aviso(t,m){
+  document.getElementById('mtitle').innerText=t;
+  document.getElementById('otxt').innerText=m;
   document.getElementById('mod').style.display='flex';
 }
-</script>
-</body>
-</html>
+
+function actualizarUI(){
+  const nom=localStorage.getItem('cazador_nom');
+  const xp=parseInt(localStorage.getItem('cazador_xp')||'0');
+  if(nom){
+    document.getElementById('registro-box').style.display='none';
+    document.getElementById('ficha-box').style.display='block';
+    document.getElementById('p-nombre').innerText=nom;
+    document.getElementById('p-xp').innerText=xp;
+    document.getElementById('p-bar').style.width=Math.min((xp/7000)*100,100)+'%';
+    let r='Rango E (Aldeano)',p='Juegos gratis';
+    if(xp>=7000){r='Rango S (Leyenda)';p='Tattoo Mini Gratis o 25% dto.';}
+    else if(xp>=3500){r='Rango B (Guerrero)';p='Prioridad agenda + Lámina firmada';}
+    else if(xp>=1500){r='Rango C (Aventurero)';p='10% dto. retratos y espejos';}
+    else if(xp>=500){r='Rango D (Aprendiz)';p='Pegatinas + 1 Tirada Bronce gratis';}
+    document.getElementById('p-rango').innerText=r;
+    document.getElementById('p-premio').innerText=p;
+  }
+}
+
+function crearPerfil(){
+  const n=document.getElementById('inp-nombre').value.trim();
+  if(!n)return aviso('[ ERROR ]','Escribe tu nombre o @ de Instagram.');
+  localStorage.setItem('cazador_nom',n);
+  localStorage.setItem('cazador_xp','0');
+  actualizarUI();
+  aviso('[ DESPERTAR COMPLETADO ]','¡Bienvenido al Sistema, '+n+'! Tu ficha ha sido creada.');
+}
+
+const codigos={
+  'WELCOME50':50,
+  'INK500':500,
+  'INK800':800,
+  'INK1500':1500,
+  'INK3000':3000
+};
+
+function canjearCodigo(){
+  const c=document.getElementById('inp-code').value.trim().toUpperCase();
+  const usados=JSON.parse(localStorage.getItem('cazador_usados')||'[]');
+ 
