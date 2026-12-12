@@ -2,387 +2,122 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Sistema de Cazadores · Tattoo Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistema · Noahlex Tattoo</title>
 <style>
-  :root {
-    --bg: #050B14;
-    --card: #0B192C;
-    --neon: #00E5FF;
-    --neon-glow: rgba(0, 229, 255, 0.35);
-    --text: #FFFFFF;
-    --muted: #8FA8C8;
-    --bronze: #CD7F32;
-    --gold: #FFD700;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
-  body { background-color: var(--bg); color: var(--text); padding-bottom: 95px; max-width: 480px; margin: 0 auto; min-height: 100vh; border-left: 1px solid #0e243d; border-right: 1px solid #0e243d; }
-  
-  .header { text-align: center; padding: 18px 15px; border-bottom: 1px solid rgba(0,229,255,0.2); background: linear-gradient(180deg, #091526 0%, #050B14 100%); position: sticky; top: 0; z-index: 10; }
-  .header h1 { font-size: 14px; letter-spacing: 2.5px; color: var(--neon); text-shadow: 0 0 10px var(--neon-glow); text-transform: uppercase; }
-
-  .tab-content { display: none; padding: 16px; animation: fadeIn 0.25s ease; }
-  .tab-content.active { display: block; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
-  .sys-box { background: var(--card); border: 1px solid var(--neon); border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 0 12px rgba(0, 229, 255, 0.12), inset 0 0 8px rgba(0, 229, 255, 0.05); }
-  .sys-title { color: var(--neon); font-size: 13px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
-  .sys-text { font-size: 14px; color: var(--muted); line-height: 1.45; }
-  .highlight { color: var(--text); font-weight: 600; }
-
-  .btn-neon { display: block; width: 100%; background: var(--neon); color: #050B14; text-align: center; padding: 14px; border-radius: 8px; font-weight: 800; font-size: 14px; text-decoration: none; border: none; cursor: pointer; box-shadow: 0 0 15px var(--neon-glow); margin-top: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
-  .btn-outline { display: block; width: 100%; background: rgba(0, 229, 255, 0.08); color: var(--neon); text-align: center; padding: 13px; border-radius: 8px; font-weight: 700; font-size: 14px; text-decoration: none; border: 1px solid var(--neon); cursor: pointer; margin-top: 10px; }
-
-  .capsule { display: flex; align-items: center; gap: 14px; background: var(--card); border-radius: 10px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--neon); }
-  .capsule.bronze { border-color: var(--bronze); }
-  .capsule.gold { border-color: var(--gold); box-shadow: 0 0 12px rgba(255, 215, 0, 0.15); }
-  .cap-badge { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex-shrink: 0; border: 2px solid var(--neon); color: var(--neon); }
-  .capsule.bronze .cap-badge { border-color: var(--bronze); color: var(--bronze); }
-  .capsule.gold .cap-badge { border-color: var(--gold); color: var(--gold); }
-  .cap-info h3 { font-size: 15px; margin-bottom: 3px; }
-  .cap-info p { font-size: 13px; color: var(--muted); }
-  .old-price { text-decoration: line-through; color: #647b96; font-size: 12px; }
-
-  .rank-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.07); }
-  .rank-row:last-child { border-bottom: none; }
-  .rank-badge { background: rgba(0,229,255,0.15); border: 1px solid var(--neon); color: var(--neon); font-weight: 800; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 6px; margin-right: 12px; flex-shrink: 0; }
-  .rank-desc { flex: 1; }
-  .rank-desc strong { display: block; font-size: 14px; color: var(--text); }
-  .rank-desc span { font-size: 12px; color: var(--muted); }
-
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .art-card { background: var(--card); border: 1px solid rgba(0,229,255,0.35); border-radius: 10px; overflow: hidden; }
-  .art-placeholder { height: 140px; background: #081220; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; text-align: center; padding: 10px; border-bottom: 1px solid rgba(0,229,255,0.2); position: relative; }
-  .art-placeholder img { width: 100%; height: 100%; object-fit: cover; }
-  .watermark { position: absolute; font-size: 10px; color: rgba(0, 229, 255, 0.35); transform: rotate(-25deg); pointer-events: none; font-weight: bold; letter-spacing: 2px; }
-  .art-body { padding: 10px; }
-  .art-body h4 { font-size: 13px; margin-bottom: 4px; }
-  .art-price { font-size: 13px; color: var(--neon); font-weight: 700; }
-
-  .step-box { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
-  .step-num { background: rgba(0,229,255,0.15); border: 1px solid var(--neon); color: var(--neon); font-weight: 800; padding: 6px 10px; border-radius: 6px; font-size: 12px; }
-
-  .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(2, 6, 12, 0.88); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
-  .modal-card { background: #081424; border: 2px solid var(--neon); border-radius: 12px; padding: 24px; max-width: 360px; width: 100%; text-align: center; box-shadow: 0 0 30px var(--neon-glow); }
-  .oracle-result { font-size: 16px; font-weight: 600; color: #fff; margin: 18px 0; line-height: 1.5; }
-
-  .nav-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #07111F; border-top: 1px solid var(--neon); display: flex; justify-content: space-around; padding: 10px 0; z-index: 50; box-shadow: 0 -4px 20px rgba(0,0,0,0.6); }
-  .nav-item { background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; font-weight: 600; }
-  .nav-item.active { color: var(--neon); text-shadow: 0 0 8px var(--neon-glow); }
-  .nav-icon { font-size: 18px; }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
+  body{background:#050B14;color:#fff;padding-bottom:85px;max-width:480px;margin:auto}
+  .top{text-align:center;padding:16px;border-bottom:1px solid #00E5FF;background:#081220;position:sticky;top:0;z-index:9}
+  .top h1{font-size:14px;letter-spacing:2px;color:#00E5FF}
+  .tab{display:none;padding:15px}
+  .tab.active{display:block}
+  .box{background:#0B192C;border:1px solid #00E5FF;border-radius:10px;padding:15px;margin-bottom:14px;box-shadow:0 0 10px rgba(0,229,255,.15)}
+  .title{color:#00E5FF;font-size:13px;font-weight:bold;margin-bottom:8px;letter-spacing:1px}
+  .txt{font-size:14px;color:#9eb5d1;line-height:1.4}
+  .btn{display:block;width:100%;background:#00E5FF;color:#050B14;text-align:center;padding:13px;border-radius:8px;font-weight:bold;font-size:14px;text-decoration:none;border:none;cursor:pointer;margin-top:10px}
+  .btn2{display:block;width:100%;background:transparent;color:#00E5FF;text-align:center;padding:12px;border-radius:8px;font-weight:bold;font-size:14px;text-decoration:none;border:1px solid #00E5FF;cursor:pointer;margin-top:10px}
+  .cap{background:#0B192C;border:1px solid #00E5FF;border-radius:10px;padding:13px;margin-bottom:10px}
+  .cap h3{font-size:15px;margin-bottom:4px}
+  .cap p{font-size:13px;color:#9eb5d1}
+  .row{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:13px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .card{background:#0B192C;border:1px solid #00E5FF;border-radius:8px;padding:10px;text-align:center}
+  .ph{height:110px;background:#060e1a;display:flex;align-items:center;justify-content:center;color:#00E5FF;font-size:12px;margin-bottom:8px;border:1px dashed rgba(0,229,255,.4)}
+  .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99;align-items:center;justify-content:center;padding:20px}
+  .mcard{background:#0B192C;border:2px solid #00E5FF;border-radius:12px;padding:20px;max-width:340px;width:100%;text-align:center}
+  .nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;background:#07111F;border-top:1px solid #00E5FF;display:flex;justify-content:space-around;padding:10px 0;z-index:50}
+  .nav button{background:none;border:none;color:#8FA8C8;font-size:12px;font-weight:bold;cursor:pointer}
+  .nav button.active{color:#00E5FF}
 </style>
 </head>
 <body>
 
-  <div class="header">
-    <h1>[ SISTEMA · TATTOO STUDIO ]</h1>
+<div class="top"><h1>[ SISTEMA · NOAHLEX TATTOO ]</h1></div>
+
+<div id="t1" class="tab active">
+  <div class="box">
+    <div class="title">⚡ NOTIFICACIÓN DEL SISTEMA</div>
+    <p class="txt">Bienvenido, Cazador. Elige tu cápsula en la <b>Mazmorra Gachapón</b>, tira <b>2 veces</b> y elige qué diseño tatuarte a precio especial.</p>
   </div>
+  <div class="cap" style="border-color:#CD7F32"><h3 style="color:#CD7F32">🥉 Cápsula Bronce · 1€ (2 Tiradas)</h3><p>Tattoo Mini (5-7 cm) por <b>50€</b> (Antes 80€)</p></div>
+  <div class="cap"><h3>💎 Cápsula Plata · 3€ (2 Tiradas) ⭐</h3><p>Tattoo Medio (8-12 cm) por <b>80€</b> (Antes 150€)</p></div>
+  <div class="cap" style="border-color:#FFD700"><h3 style="color:#FFD700">👑 Cápsula Oro · 5€ (2 Tiradas)</h3><p>Tattoo Grande (13-18 cm) por <b>150€</b> (Antes 250€)</p></div>
+  <div class="box"><p class="txt" style="font-size:12px">⚠️ <b>Reglas:</b> Solo brazos y piernas (excluye costillas, manos, pies y cuello). Sin modificar. 30 días de validez.</p></div>
+  <button class="btn2" onclick="oraculo()">🎲 Jugar al Oráculo (Gratis)</button>
+  <a href="https://instagram.com" target="_blank" class="btn">⚡ Pedir tirada por Instagram</a>
+</div>
 
-  <!-- PESTAÑA 1: MAZMORRA Y JUEGOS -->
-  <div id="tab-mazmorra" class="tab-content active">
-    <div class="sys-box">
-      <div class="sys-title">⚡ NOTIFICACIÓN DEL SISTEMA</div>
-      <p class="sys-text">Bienvenido, Cazador. Pon a prueba tu suerte en la <span class="highlight">Mazmorra Gachapón</span>: elige tu cápsula, <span class="highlight">tira 2 veces</span> y elige cuál de los 2 diseños te tatúas a precio especial.</p>
-    </div>
-
-    <div class="capsule bronze">
-      <div class="cap-badge">1€</div>
-      <div class="cap-info">
-        <h3>Cápsula Bronce · 2 Tiradas</h3>
-        <p>Tattoo Mini (5-7 cm) por <span class="highlight" style="color:var(--bronze)">50€</span> <span class="old-price">(Antes 80€)</span></p>
-      </div>
-    </div>
-
-    <div class="capsule">
-      <div class="cap-badge">3€</div>
-      <div class="cap-info">
-        <h3>Cápsula Plata · 2 Tiradas ⭐</h3>
-        <p>Tattoo Medio (8-12 cm) por <span class="highlight" style="color:var(--neon)">80€</span> <span class="old-price">(Antes 150€)</span></p>
-      </div>
-    </div>
-
-    <div class="capsule gold">
-      <div class="cap-badge">5€</div>
-      <div class="cap-info">
-        <h3>Cápsula Oro · 2 Tiradas</h3>
-        <p>Tattoo Grande (13-18 cm) por <span class="highlight" style="color:var(--gold)">150€</span> <span class="old-price">(Antes 250€)</span></p>
-      </div>
-    </div>
-
-    <div class="sys-box" style="padding: 12px; border-color: rgba(0,229,255,0.4);">
-      <p class="sys-text" style="font-size: 12px;">⚠️ <span class="highlight">Reglas:</span> Válido solo para <strong>brazos y piernas</strong> (excluye costillas, manos, pies y cuello). Diseños sin modificar. Tienes 30 días para tatuártelo.</p>
-    </div>
-
-    <button class="btn-outline" onclick="tirarOraculo()">🎲 Jugar al Oráculo del Cazador (Gratis)</button>
-    <a href="https://instagram.com" target="_blank" class="btn-neon">⚡ Pedir tirada Gachapón por Instagram</a>
+<div id="t2" class="tab">
+  <div class="box">
+    <div class="title">🏆 RANGOS Y EXPERIENCIA (XP)</div>
+    <p class="txt">Cada <b>1€ invertido</b> en tatuajes, retratos o espejos grabados suma <b>+10 XP</b> en tu ficha de socio.</p>
   </div>
-
-  <!-- PESTAÑA 2: RANGOS Y XP -->
-  <div id="tab-rangos" class="tab-content">
-    <div class="sys-box">
-      <div class="sys-title">🏆 SISTEMA DE EXPERIENCIA (XP)</div>
-      <p class="sys-text">Hazte socio gratis en el estudio. Cada <span class="highlight">1€ invertido</span> en tatuajes, retratos o grabados en espejo suma <span class="highlight" style="color:var(--neon)">+10 XP</span> en tu ficha personal.</p>
-    </div>
-
-    <div class="sys-box">
-      <div class="sys-title">📊 RANGOS Y RECOMPENSAS</div>
-      
-      <div class="rank-row">
-        <div class="rank-badge">E</div>
-        <div class="rank-desc">
-          <strong>Aldeano · 0 – 499 XP</strong>
-          <span>Acceso a juegos gratis y Oráculo diario.</span>
-        </div>
-      </div>
-
-      <div class="rank-row">
-        <div class="rank-badge">D</div>
-        <div class="rank-desc">
-          <strong>Aprendiz · 500 – 1.499 XP</strong>
-          <span>Pack de pegatinas + 1 Tirada Bronce gratis.</span>
-        </div>
-      </div>
-
-      <div class="rank-row">
-        <div class="rank-badge">C</div>
-        <div class="rank-desc">
-          <strong>Aventurero · 1.500 – 3.499 XP</strong>
-          <span>10% de descuento en retratos y espejos grabados.</span>
-        </div>
-      </div>
-
-      <div class="rank-row">
-        <div class="rank-badge">B</div>
-        <div class="rank-desc">
-          <strong>Guerrero · 3.500 – 6.999 XP</strong>
-          <span>Prioridad en agenda + Lámina A4 firmada.</span>
-        </div>
-      </div>
-
-      <div class="rank-row">
-        <div class="rank-badge">S</div>
-        <div class="rank-desc">
-          <strong>Leyenda · +7.000 XP</strong>
-  <body>
-
-  <div class="header">
-    <h1>[ SISTEMA · NOAHLEX TATTOO ]</h1>
+  <div class="box">
+    <div class="row"><b>Rango E (0-499 XP):</b> Acceso a juegos gratis.</div>
+    <div class="row"><b>Rango D (500-1.499 XP):</b> Pegatinas + 1 Tirada Bronce gratis.</div>
+    <div class="row"><b>Rango C (1.500-3.499 XP):</b> 10% dto. en retratos y espejos.</div>
+    <div class="row"><b>Rango B (3.500-6.999 XP):</b> Prioridad agenda + Lámina firmada.</div>
+    <div class="row" style="border:none"><b>Rango S (+7.000 XP):</b> Tattoo Mini Gratis o 25% dto.</div>
   </div>
+  <a href="https://instagram.com" target="_blank" class="btn">📝 Registrarme / Consultar mis XP</a>
+</div>
 
-  <!-- PESTAÑA 1: MAZMORRA Y JUEGOS -->
-  <div id="tab-mazmorra" class="tab-content active">
-    <div class="sys-box">
-      <div class="sys-title">⚡ NOTIFICACIÓN DEL SISTEMA</div>
-      <p class="sys-text">Bienvenido, Cazador. Pon a prueba tu suerte en la <span class="highlight">Mazmorra Gachapón</span>: elige tu cápsula, <span class="highlight">tira 2 veces</span> y elige cuál de los 2 diseños te tatúas a precio especial.</p>
-    </div>
-
-    <div class="capsule bronze">
-      <div class="cap-badge">1€</div>
-      <div class="cap-info">
-        <h3>Cápsula Bronce · 2 Tiradas</h3>
-        <p>Tattoo Mini (5-7 cm) por <span class="highlight" style="color:var(--bronze)">50€</span> <span class="old-price">(Antes 80€)</span></p>
-      </div>
-    </div>
-
-    <div class="capsule">
-      <div class="cap-badge">3€</div>
-      <div class="cap-info">
-        <h3>Cápsula Plata · 2 Tiradas ⭐</h3>
-        <p>Tattoo Medio (8-12 cm) por <span class="highlight" style="color:var(--neon)">80€</span> <span class="old-price">(Antes 150€)</span></p>
-      </div>
-    </div>
-
-    <div class="capsule gold">
-      <div class="cap-badge">5€</div>
-      <div class="cap-info">
-        <h3>Cápsula Oro · 2 Tiradas</h3>
-        <p>Tattoo Grande (13-18 cm) por <span class="highlight" style="color:var(--gold)">150€</span> <span class="old-price">(Antes 250€)</span></p>
-      </div>
-    </div>
-
-    <div class="sys-box" style="padding: 12px; border-color: rgba(0,229,255,0.4);">
-      <p class="sys-text" style="font-size: 12px;">⚠️ <span class="highlight">Reglas:</span> Válido solo para <strong>brazos y piernas</strong> (excluye costillas, manos, pies y cuello). Diseños sin modificar. Tienes 30 días para tatuártelo.</p>
-    </div>
-
-    <button class="btn-outline" onclick="tirarOraculo()">🎲 Jugar al Oráculo del Cazador (Gratis)</button>
-    <a href="https://instagram.com" target="_blank" class="btn-neon">⚡ Pedir tirada Gachapón por Instagram</a>
+<div id="t3" class="tab">
+  <div class="box">
+    <div class="title">🎨 CATÁLOGO DE DISEÑOS</div>
+    <p class="txt">Elige diseño a tarifa normal (cualquier zona) o pruébalo en el Gachapón.</p>
   </div>
-
-  <!-- PESTAÑA 2: RANGOS Y XP -->
-  <div id="tab-rangos" class="tab-content">
-    <div class="sys-box">
-      <div class="sys-title">🏆 SISTEMA DE EXPERIENCIA (XP)</div>
-      <p class="sys-text">Hazte socio gratis en el estudio. Cada <span class="highlight">1€ invertido</span> en tatuajes, retratos o grabados en espejo suma <span class="highlight" style="color:var(--neon)">+10 XP</span> en tu ficha personal.</p>
-    </div>
-
-    <div class="sys-box">
-      <div class="sys-title">📊 RANGOS Y RECOMPENSAS</div>
-      
-      <div class="rank-row">
-        <div class="rank-badge">E</div>
-        <div class="rank-desc">
-          <strong>Aldeano · 0 – 499 XP</strong>
-          <span>Acceso a juegos gratis y Oráculo diario.</span>
-        </div>
-      </div>
-
-      <div class="rank-row">
-        <div class="rank-badge">D</div>
-        <div class="rank-desc">
-          <strong>Aprendiz · 500 – 1.499 XP</strong>
-          <span>Pack de pegatinas + 1 Tirada Bronce gratis.</span>
-        </div>
-      </div>
-
-      <div class="rank-row">
-        <div class="rank-badge">C</div>
-        <div class="rank-desc">
-          <strong>Aventurero · 1.500 – 3.499 XP</strong>
-          <span>10% de descuento en retratos y espejos grabados.</span>
-        </div>
-      </div>
-
-      <div class="rank-row">
-        <div class="rank-badge">B</div>
-        <div class="rank-desc">
-          <strong>Guerrero · 3.500 – 6.999 XP</strong>
-          <span>Prioridad en agenda + Lámina A4 firmada.</span>
-        </div>
-      </div>
-
-      <div class="rank-row">
-        <div class="rank-badge" style="border-color:var(--gold); color:var(--gold);">S</div>
-        <div class="rank-desc">
-          <strong>Leyenda · +7.000 XP</strong>
-          <span>Tatuaje Mini Gratis o 25% dto. en pieza grande.</span>
-        </div>
-      </div>
-    </div>
-
-    <a href="https://instagram.com" target="_blank" class="btn-neon">📝 Registrarme / Consultar mis XP</a>
+  <div class="grid">
+    <div class="card"><div class="ph">[ Diseño 1 ]</div><b>Anime #01</b><p class="txt">150€ · 80€ Gacha</p></div>
+    <div class="card"><div class="ph">[ Diseño 2 ]</div><b>Espada #02</b><p class="txt">80€ · 50€ Gacha</p></div>
+    <div class="card"><div class="ph">[ Diseño 3 ]</div><b>Retro #03</b><p class="txt">250€ · 150€ Gacha</p></div>
+    <div class="card"><div class="ph">[ Diseño 4 ]</div><b>Runa #04</b><p class="txt">150€ · 80€ Gacha</p></div>
   </div>
+</div>
 
-  <!-- PESTAÑA 3: CATÁLOGO DE DISEÑOS -->
-  <div id="tab-catalogo" class="tab-content">
-    <div class="sys-box">
-      <div class="sys-title">🎨 CATÁLOGO DE DISEÑOS</div>
-      <p class="sys-text">Elige cualquier diseño directo a su <span class="highlight">tarifa normal</span> (válido en cualquier zona) o intenta sacarlo más barato en el <span class="highlight">Gachapón</span>.</p>
-    </div>
-
-    <div class="grid">
-      <div class="art-card">
-        <div class="art-placeholder"><span>[ Diseño 1 ]</span><div class="watermark">MUESTRA PROTEGIDA</div></div>
-        <div class="art-body">
-          <h4>Personaje Anime #01</h4>
-          <div class="art-price">150€ · 80€ Gachapón</div>
-        </div>
-      </div>
-
-      <div class="art-card">
-        <div class="art-placeholder"><span>[ Diseño 2 ]</span><div class="watermark">MUESTRA PROTEGIDA</div></div>
-        <div class="art-body">
-          <h4>Espada Oscura #02</h4>
-          <div class="art-price">80€ · 50€ Gachapón</div>
-        </div>
-      </div>
-
-      <div class="art-card">
-        <div class="art-placeholder"><span>[ Diseño 3 ]</span><div class="watermark">MUESTRA PROTEGIDA</div></div>
-        <div class="art-body">
-          <h4>Criatura Retro #03</h4>
-          <div class="art-price">250€ · 150€ Gachapón</div>
-        </div>
-      </div>
-
-      <div class="art-card">
-        <div class="art-placeholder"><span>[ Diseño 4 ]</span><div class="watermark">MUESTRA PROTEGIDA</div></div>
-        <div class="art-body">
-          <h4>Símbolo Maldito #04</h4>
-          <div class="art-price">150€ · 80€ Gachapón</div>
-        </div>
-      </div>
-    </div>
+<div id="t4" class="tab">
+  <div class="box">
+    <div class="title">🛡️ PRUEBA CON LÁMINA TRANSPARENTE</div>
+    <p class="txt"><b>1. Acetato real:</b> Imprimimos tu diseño sobre fondo transparente.<br><br><b>2. Prueba en piel:</b> Te lo pones sobre el brazo o pierna frente al espejo.<br><br><b>3. Tú decides:</b> No tatuamos hasta que estés 100% seguro.</p>
   </div>
+  <a href="https://instagram.com" target="_blank" class="btn">📅 Reservar Cita Tatuaje / Gachapón</a>
+  <a href="https://instagram.com" target="_blank" class="btn2">🖼️ Encargar Retrato o Espejo (+XP)</a>
+</div>
 
-  <!-- PESTAÑA 4: CITAS Y PRUEBA TRANSPARENTE -->
-  <div id="tab-citas" class="tab-content">
-    <div class="sys-box">
-      <div class="sys-title">🛡️ PRUEBA HOLOGRÁFICA EN PIEL</div>
-      <p class="sys-text" style="margin-bottom: 14px;">¿Dudas con el tamaño o cómo te quedará? En el estudio probamos el diseño en vivo antes de tatuar.</p>
-      
-      <div class="step-box">
-        <div class="step-num">01</div>
-        <p class="sys-text"><span class="highlight">Láminas transparentes:</span> Imprimimos tu diseño sobre acetato transparente con las líneas reales.</p>
-      </div>
-
-      <div class="step-box">
-        <div class="step-num">02</div>
-        <p class="sys-text"><span class="highlight">Prueba sobre la piel:</span> Lo colocamos sobre tu brazo o pierna frente al espejo para ver cómo queda.</p>
-      </div>
-
-      <div class="step-box" style="margin-bottom: 0;">
-        <div class="step-num">03</div>
-        <p class="sys-text"><span class="highlight">Tú decides:</span> No tocamos la aguja hasta que estés 100% seguro.</p>
-      </div>
-    </div>
-
-    <a href="https://instagram.com" target="_blank" class="btn-neon">📅 Reservar Cita Tatuaje / Gachapón</a>
-    <a href="https://instagram.com" target="_blank" class="btn-outline">🖼️ Encargar Retrato o Espejo (+XP)</a>
+<div id="mod" class="modal">
+  <div class="mcard">
+    <div class="title">[ MENSAJE DEL ORÁCULO ]</div>
+    <p id="otxt" style="margin:15px 0;font-size:15px"></p>
+    <button class="btn" onclick="document.getElementById('mod').style.display='none'">Aceptar Misión</button>
   </div>
+</div>
 
-  <!-- VENTANA DEL ORÁCULO -->
-  <div id="oracle-modal" class="modal-overlay">
-    <div class="modal-card">
-      <div class="sys-title" style="justify-content: center;">[ MENSAJE DEL ORÁCULO ]</div>
-      <p id="oracle-text" class="oracle-result">Calculando destino...</p>
-      <button class="btn-neon" onclick="cerrarOraculo()">Aceptar Misión</button>
-    </div>
-  </div>
-
-  <!-- BARRA DE NAVEGACIÓN INFERIOR -->
-  <nav class="nav-bar">
-    <button class="nav-item active" onclick="cambiarTab('mazmorra', this)">
-      <span class="nav-icon">⚔️</span>Mazmorra
-    </button>
-    <button class="nav-item" onclick="cambiarTab('rangos', this)">
-      <span class="nav-icon">🏆</span>Rangos XP
-    </button>
-    <button class="nav-item" onclick="cambiarTab('catalogo', this)">
-      <span class="nav-icon">🎨</span>Catálogo
-    </button>
-    <button class="nav-item" onclick="cambiarTab('citas', this)">
-      <span class="nav-icon">📅</span>Citas
-    </button>
-  </nav>
+<div class="nav">
+  <button class="active" onclick="ver('t1',this)">⚔️ Mazmorra</button>
+  <button onclick="ver('t2',this)">🏆 Rangos</button>
+  <button onclick="ver('t3',this)">🎨 Catálogo</button>
+  <button onclick="ver('t4',this)">📅 Citas</button>
+</div>
 
 <script>
-  function cambiarTab(tabId, btn) {
-    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-    document.getElementById('tab-' + tabId).classList.add('active');
-    btn.classList.add('active');
-    window.scrollTo(0, 0);
-  }
-
-  const frasesOraculo = [
-    "¡Misión Aceptada! El Sistema ordena que te tatúes este mes en el brazo.",
-    "Suerte Crítica: Tira hoy en la Cápsula Plata, hay un personaje esperando tu piel.",
-    "Advertencia del Sistema: Si te tatúas las costillas recibirás daño crítico. Mejor en la pierna.",
-    "Aura +100: Ven a probarte una lámina transparente al estudio sin compromiso.",
-    "Misión Cooperativa: Trae a un amigo al estudio y ambos subiréis de nivel más rápido.",
-    "Destino Revelado: Un retrato o espejo grabado sumará XP directos a tu rango."
-  ];
-
-  function tirarOraculo() {
-    const random = frasesOraculo[Math.floor(Math.random() * frasesOraculo.length)];
-    document.getElementById('oracle-text').innerText = random;
-    document.getElementById('oracle-modal').style.display = 'flex';
-  }
-
-  function cerrarOraculo() {
-    document.getElementById('oracle-modal').style.display = 'none';
-  }
+function ver(id,b){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  b.classList.add('active');
+}
+const f=[
+  "¡Misión Aceptada! El Sistema ordena que te tatúes este mes en el brazo.",
+  "Suerte Crítica: Tira hoy en la Cápsula Plata, hay un diseño para ti.",
+  "Aviso: Si te tatúas las costillas recibirás daño crítico. Mejor en pierna.",
+  "Aura +100: Ven a probarte una lámina transparente al estudio sin compromiso.",
+  "Trae a un amigo al estudio y ambos sumaréis +200 XP extras.",
+  "Un retrato o espejo grabado sumará XP directos a tu rango."
+];
+function oraculo(){
+  document.getElementById('otxt').innerText=f[Math.floor(Math.random()*f.length)];
+  document.getElementById('mod').style.display='flex';
+}
 </script>
 </body>
-        </html>
-        
+</html>
