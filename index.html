@@ -123,20 +123,18 @@
   <button onclick="ver('t4',this)">📅 Citas</button>
 </div>
 
-<script>
+ <script>
 function ver(id,b){
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   b.classList.add('active');
 }
-
 function aviso(t,m){
   document.getElementById('mtitle').innerText=t;
   document.getElementById('otxt').innerText=m;
   document.getElementById('mod').style.display='flex';
 }
-
 function actualizarUI(){
   const nom=localStorage.getItem('cazador_nom');
   const xp=parseInt(localStorage.getItem('cazador_xp')||'0');
@@ -155,28 +153,40 @@ function actualizarUI(){
     document.getElementById('p-premio').innerText=p;
   }
 }
-
 function crearPerfil(){
   const n=document.getElementById('inp-nombre').value.trim();
   if(!n)return aviso('[ ERROR ]','Escribe tu nombre o @ de Instagram.');
   localStorage.setItem('cazador_nom',n);
   localStorage.setItem('cazador_xp','0');
   actualizarUI();
-  aviso('[ DESPERTAR COMPLETADO ]','¡Bienvenido al Sistema, '+n+'! Tu ficha ha sido creada.');
+  aviso('[ DESPERTAR COMPLETADO ]','¡Bienvenido, '+n+'!');
 }
-
-const codigos={
-  'WELCOME50':50,
-  'INK500':500,
-  'INK800':800,
-  'INK1500':1500,
-  'INK3000':3000
-};
-
+const codigos={'WELCOME50':50,'INK500':500,'INK800':800,'INK1500':1500,'INK3000':3000};
 function canjearCodigo(){
   const c=document.getElementById('inp-code').value.trim().toUpperCase();
   const usados=JSON.parse(localStorage.getItem('cazador_usados')||'[]');
-   
+  if(!codigos[c])return aviso('[ CÓDIGO INVÁLIDO ]','Ese código no existe.');
+  if(usados.includes(c))return aviso('[ YA CANJEADO ]','Ya usaste este código.');
+  usados.push(c);
+  localStorage.setItem('cazador_usados',JSON.stringify(usados));
+  const nuevoXP=parseInt(localStorage.getItem('cazador_xp')||'0')+codigos[c];
+  localStorage.setItem('cazador_xp',nuevoXP);
+  document.getElementById('inp-code').value='';
+  actualizarUI();
+  aviso('[ ¡SUBIDA DE XP! ]','Has recibido +'+codigos[c]+' XP.');
+}
+const f=[
+  "¡Misión Aceptada! El Sistema ordena que te tatúes este mes en el brazo.",
+  "Suerte Crítica: Tira hoy en la Cápsula Plata, hay un diseño para ti.",
+  "Aviso: Si te tatúas las costillas recibirás daño crítico. Mejor en pierna.",
+  "Aura +100: Ven a probarte una lámina transparente al estudio sin compromiso.",
+  "Trae a un amigo al estudio y ambos sumaréis +200 XP extras.",
+  "Un retrato o espejo grabado sumará XP directos a tu rango."
+];
+function oraculo(){
+  aviso('[ MENSAJE DEL ORÁCULO ]',f[Math.floor(Math.random()*f.length)]);
+}
+actualizarUI();
 </script>
 </body>
 </html>
