@@ -364,6 +364,61 @@ async function handleAuth() {
 }
 
 $('authBtn').addEventListener('click',handleAuth);
+  // RECUPERAR CONTRASEÑA
+$('forgotPasswordBtn').addEventListener('click', async () => {
+  const email = $('email').value.trim();
+
+  if (!email) {
+    toast('Introduce primero tu correo electrónico.');
+    return;
+  }
+
+  const {error} = await db.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + window.location.pathname
+  });
+
+  if (error) {
+    toast(error.message);
+    return;
+  }
+
+  toast('Correo de recuperación enviado. Revisa tu bandeja de entrada.');
+});
+
+// DETECTAR ENLACE DE RECUPERACIÓN
+db.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    $('authPanel').classList.add('hidden');
+    $('dashboard').classList.add('hidden');
+    $('resetPanel').classList.remove('hidden');
+  }
+});
+
+// GUARDAR NUEVA CONTRASEÑA
+$('savePasswordBtn').addEventListener('click', async () => {
+  const password = $('newPassword').value;
+
+  if (password.length < 6) {
+    toast('La contraseña debe tener al menos 6 caracteres.');
+    return;
+  }
+
+  const {error} = await db.auth.updateUser({
+    password: password
+  });
+
+  if (error) {
+    toast(error.message);
+    return;
+  }
+
+  $('resetPanel').classList.add('hidden');
+  $('newPassword').value = '';
+  currentUser = (await db.auth.getUser()).data.user;
+
+  await loadDashboard();
+  toast('Contraseña actualizada correctamente.');
+});
 $('switchAuth').addEventListener('click',() => setAuthMode(!isRegister));
 
 $('logoutBtn').addEventListener('click',async () => {
