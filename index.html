@@ -191,16 +191,26 @@ function toast(message) {
 
 function setAuthMode(register) {
   isRegister = register;
+
   $('registerFields').classList.toggle('hidden', !register);
+  $('forgotPasswordBtn').classList.toggle('hidden', register);
+
   $('authDescription').textContent = register
     ? 'Crea tu ficha para entrar en el sistema.'
     : 'Introduce tus credenciales para continuar.';
-  $('authBtn').textContent = register ? 'CREAR MI FICHA ↗' : 'INICIAR SESIÓN ↗';
+
+  $('authBtn').textContent = register
+    ? 'CREAR MI FICHA ↗'
+    : 'INICIAR SESIÓN ↗';
+
   $('switchAuth').textContent = register
     ? '¿Ya tienes una cuenta? Inicia sesión'
     : '¿Todavía no tienes cuenta? Regístrate';
-  $('password').autocomplete = register ? 'new-password' : 'current-password';
-}
+
+  $('password').autocomplete = register
+    ? 'new-password'
+    : 'current-password';
+  }
 
 function rankFor(xp) {
   if (xp >= 7000) return ['S','Leyenda',7000];
