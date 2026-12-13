@@ -371,6 +371,7 @@ function enter(){ $('#auth').classList.add('hide'); $('#app').classList.remove('
 async function logout(){ if(sb) await sb.auth.signOut(); location.reload(); }
 
 
+
 /* ============ ARRANQUE ============ */
 
 (async function init(){
@@ -383,7 +384,7 @@ async function logout(){ if(sb) await sb.auth.signOut(); location.reload(); }
     return;
   }
 
-  sb.auth.onAuthStateChange((ev)=>{
+  sb.auth.onAuthStateChange((ev, session)=>{
     if(ev === 'PASSWORD_RECOVERY'){
       $('#app').classList.add('hide');
       $('#auth').classList.remove('hide');
@@ -408,8 +409,8 @@ async function logout(){ if(sb) await sb.auth.signOut(); location.reload(); }
 
   await loadRemote(data.session.user);
   enter();
-
 })();
+
 
 </script>
 </body>
