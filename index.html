@@ -310,27 +310,57 @@ $('#aForm').addEventListener('submit', async e => {
 });
 
 const CATKEYS=['diaria','semanal','secreta','evento','logro','comunidad'];
+
 async function loadRemote(user){
  S.alias = (user.user_metadata && user.user_metadata.alias) || user.email.split('@')[0];
+ S.isAdmin = false;
+
  try{
   const p = await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
-  if (p.data){ S.alias=p.data.username||S.alias; S.xp=p.data.xp||0; S.sp=p.data.skill_points||0; S.noix=p.data.noix||0; }
+
+  if (p.data){
+   S.alias = p.data.username || S.alias;
+   S.xp = p.data.xp || 0;
+   S.sp = p.data.skill_points || 0;
+   S.noix = p.data.noix || 0;
+   S.isAdmin = p.data.is_admin === true;
+  }
+
   const [m,rq,lg] = await Promise.all([
    sb.from('missions').select('*').eq('active',true).order('id'),
    sb.from('mission_requests').select('mission_id,status').eq('user_id',user.id),
    sb.from('ledger').select('resource,amount,reason,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(20)
   ]);
-  const reqs = rq.data||[];
-  S.missions = (m.data||[]).map(x=>{
+
+  const reqs = rq.data || [];
+
+  S.missions = (m.data || []).map(x=>{
    const mine = reqs.filter(r=>r.mission_id===x.id);
-   const ok = mine.filter(r=>r.status==='approved').length, pend = mine.some(r=>r.status==='pending');
-   return {id:x.id,cat:Math.max(0,CATKEYS.indexOf(x.category)),name:x.title||'Misión',desc:x.description||'',
-    xp:x.xp_reward||0,sp:x.skill_points||0,noix:x.noix||0,
-    state: ok>=(x.max_per_user||1)?'completada':pend?'pendiente':'disponible'};
+   const ok = mine.filter(r=>r.status==='approved').length;
+   const pend = mine.some(r=>r.status==='pending');
+
+   return {
+    id:x.id,
+    cat:Math.max(0,CATKEYS.indexOf(x.category)),
+    name:x.title||'Misión',
+    desc:x.description||'',
+    xp:x.xp_reward||0,
+    sp:x.skill_points||0,
+    noix:x.noix||0,
+    state:ok>=(x.max_per_user||1)?'completada':pend?'pendiente':'disponible'
+   };
   });
-  S.log = (lg.data||[]).map(l=>({t:l.reason, d:(l.amount>0?'+':'')+l.amount+' '+({xp:'XP',skill_points:'PH',noix:'NOIX'}[l.resource]||'')}));
- }catch(x){ toast('No se pudieron leer los datos'); }
+
+  S.log = (lg.data || []).map(l=>({
+   t:l.reason,
+   d:(l.amount>0?'+':'')+l.amount+' '+({xp:'XP',skill_points:'PH',noix:'NOIX'}[l.resource]||'')
+  }));
+
+ }catch(x){
+  toast('No se pudieron leer los datos');
+ }
 }
+
 function enter(){ $('#auth').classList.add('hide'); $('#app').classList.remove('hide'); render(); }
 async function logout(){ if(sb) await sb.auth.signOut(); location.reload(); }
 
