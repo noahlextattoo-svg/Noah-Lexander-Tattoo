@@ -349,12 +349,17 @@ async function logout(){ if(sb) await sb.auth.signOut(); location.reload(); }
     }
 
     if(ev === 'SIGNED_IN' && session){
-      (async ()=>{
-        await loadRemote(session.user);
-        enter();
-      })();
-      return;
+  setTimeout(async ()=>{
+    try {
+      await loadRemote(session.user);
+      enter();
+    } catch(error) {
+      console.error('Error al cargar el cazador:', error);
+      toast('Error al cargar tu ficha');
     }
+  }, 0);
+  return;
+}
 
     if(ev === 'SIGNED_OUT' || !session){
       $('#app').classList.add('hide');
