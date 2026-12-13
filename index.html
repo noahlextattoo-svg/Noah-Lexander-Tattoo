@@ -1,128 +1,770 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080b14">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NOAHLEX // HUNTER SYSTEM</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@500;600;700;800&display=swap');
-:root{--bg:#070a12;--panel:rgba(15,22,39,.78);--line:rgba(78,232,255,.32);--cyan:#54edff;--violet:#a88bff;--muted:#91a1bb;--white:#edf7ff;--green:#8dffcb;--gold:#ffd978}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--white);font-family:Rajdhani,Arial,sans-serif;background:radial-gradient(ellipse at 50% 0%,#172641 0%,#0a1020 35%,#060810 78%);overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.16;background-image:linear-gradient(rgba(84,237,255,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(84,237,255,.13) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,#000,transparent 85%)}
-body:after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.018) 4px);opacity:.28}
-.shell{width:min(100% - 28px,510px);margin:0 auto;padding:18px 0 105px;position:relative;z-index:1}
-header{display:flex;align-items:center;justify-content:space-between;padding:8px 3px 18px;border-bottom:1px solid var(--line);margin-bottom:20px}
-.brand{font:700 13px Orbitron,sans-serif;letter-spacing:2px;color:var(--cyan);text-shadow:0 0 14px #54edff70}.status{font-size:12px;color:var(--green);letter-spacing:1px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);margin-right:6px}
-h1,h2,h3,p{margin-top:0}.eyebrow{font:600 10px Orbitron,sans-serif;letter-spacing:2px;color:var(--cyan);margin-bottom:9px}.hero{margin:16px 0 18px}.hero h1{font:800 clamp(25px,7vw,34px) Orbitron,sans-serif;line-height:1.16;margin:0 0 8px;text-transform:uppercase}.hero h1 span{color:var(--cyan);text-shadow:0 0 20px #54edff55}.sub{color:var(--muted);font-size:16px;line-height:1.35;margin:0}
-.panel{position:relative;background:linear-gradient(135deg,rgba(21,34,57,.86),rgba(8,13,25,.82));border:1px solid var(--line);border-radius:16px;padding:17px;margin:14px 0;backdrop-filter:blur(16px);box-shadow:0 12px 40px #0007,inset 0 1px rgba(255,255,255,.06);animation:floatIn .55s ease both}
-.panel:before{content:"";position:absolute;top:-1px;left:18px;width:62px;height:2px;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
-@keyframes floatIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-@keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}.floating{animation:drift 5s ease-in-out infinite}
-.panel-title{font:600 11px Orbitron,sans-serif;letter-spacing:1.5px;color:var(--cyan);margin-bottom:13px}
-label{display:block;color:#b8c8df;font-size:14px;margin:10px 0 5px}input{width:100%;padding:13px 14px;background:#070c17;border:1px solid #36506b;border-radius:9px;color:white;font:500 16px Rajdhani;outline:none}input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #54edff19}
-button{font:700 14px Orbitron,sans-serif;letter-spacing:.5px;cursor:pointer}.btn{width:100%;border:0;border-radius:9px;padding:14px 12px;margin-top:12px;color:#061019;background:linear-gradient(100deg,var(--cyan),#a4f7ff);box-shadow:0 0 20px #54edff2c;transition:.2s}.btn:hover{transform:translateY(-2px);box-shadow:0 0 25px #54edff66}.btn.secondary{background:transparent;color:var(--cyan);border:1px solid var(--line);box-shadow:none}.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
-.small{font-size:12px;color:var(--muted);line-height:1.45;margin:10px 0 0}.hidden{display:none!important}.profile-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.rank{font:700 11px Orbitron,sans-serif;color:var(--gold);border:1px solid #ffd97855;border-radius:6px;padding:7px 8px;white-space:nowrap}.hunter{font-size:22px;font-weight:700}.muted{color:var(--muted)}.xpnum{font:700 32px Orbitron,sans-serif;color:var(--cyan);text-shadow:0 0 18px #54edff55;margin:9px 0 2px}.xpmeta{font-size:13px;color:var(--muted)}.bar{height:11px;background:#050914;border:1px solid #31445e;border-radius:99px;overflow:hidden;margin:13px 0 7px}.fill{height:100%;width:0;background:linear-gradient(90deg,#4deaff,#9a8bff);box-shadow:0 0 15px #54edff;transition:width .7s ease}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}.stat{padding:11px;border:1px solid #ffffff12;background:#ffffff06;border-radius:10px}.stat b{display:block;font:700 19px Orbitron,sans-serif;color:var(--white)}.stat span{font-size:12px;color:var(--muted)}
-.mission{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #ffffff12}.mission:last-child{border:0;padding-bottom:0}.mission-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;color:var(--cyan);font-size:18px;background:#54edff0b}.mission-info{flex:1}.mission-info b{display:block;font-size:16px}.mission-info small{color:var(--muted);font-size:13px}.xp-tag{font:700 11px Orbitron,sans-serif;color:var(--green);white-space:nowrap}.history-item{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #ffffff10;font-size:14px}.history-item:last-child{border:0}.positive{color:var(--green);font:700 12px Orbitron,sans-serif}
-.nav{position:fixed;z-index:5;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:5px;padding:10px 10px max(12px,env(safe-area-inset-bottom));background:rgba(5,9,17,.88);border-top:1px solid var(--line);backdrop-filter:blur(18px)}.nav button{width:min(25%,120px);background:transparent;border:0;color:#8496b0;padding:7px 3px;font-size:10px}.nav button.active{color:var(--cyan);text-shadow:0 0 12px #54edff88}.nav span{display:block;font-size:19px;margin-bottom:3px}
-.notice{padding:11px;border-radius:9px;border:1px solid #54edff33;background:#54edff0b;color:#b8d7e7;font-size:13px;line-height:1.4;margin-top:12px}
-.toast{position:fixed;z-index:20;top:18px;left:50%;transform:translateX(-50%);width:min(90%,420px);padding:13px 15px;border:1px solid var(--cyan);background:#0b1728f2;box-shadow:0 0 25px #54edff33;border-radius:10px;text-align:center;font-weight:600;display:none}
-footer{text-align:center;color:#596b85;font:10px Orbitron,sans-serif;letter-spacing:1px;padding:16px}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg:#080b12;
+  --panel:#101722;
+  --cyan:#00f0ff;
+  --pink:#ff2d75;
+  --text:#dce8f0;
+  --muted:#758596;
+  --line:rgba(0,240,255,.25);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  min-height:100vh;
+  background:
+    linear-gradient(rgba(0,240,255,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,240,255,.025) 1px,transparent 1px),
+    var(--bg);
+  background-size:30px 30px;
+  color:var(--text);
+  font-family:'Rajdhani',sans-serif;
+}
+body:before{
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 35%,#02040ad9 100%);
+}
+button,input{font:inherit}
+button{cursor:pointer}
+.shell{
+  width:min(950px,94%);
+  margin:35px auto;
+  position:relative;
+}
+header{
+  text-align:center;
+  margin-bottom:28px;
+}
+.logo{
+  font-family:Orbitron,sans-serif;
+  font-size:clamp(25px,6vw,43px);
+  font-weight:900;
+  letter-spacing:4px;
+  color:var(--cyan);
+  text-shadow:0 0 15px #00f0ff80;
+}
+.subtitle{
+  color:var(--pink);
+  letter-spacing:5px;
+  font-size:12px;
+}
+.window{
+  background:rgba(13,20,31,.94);
+  border:1px solid var(--line);
+  box-shadow:0 0 25px #00f0ff12, inset 0 0 25px #00f0ff08;
+  padding:22px;
+  margin-bottom:20px;
+  position:relative;
+}
+.window:before{
+  content:"";
+  position:absolute;
+  top:-1px;left:20px;
+  width:70px;height:2px;
+  background:var(--cyan);
+  box-shadow:0 0 12px var(--cyan);
+}
+.window-title{
+  font-family:Orbitron,sans-serif;
+  color:var(--cyan);
+  font-size:14px;
+  letter-spacing:2px;
+  margin:0 0 20px;
+}
+label{
+  display:block;
+  color:var(--muted);
+  font-size:13px;
+  margin:12px 0 5px;
+  letter-spacing:1px;
+}
+input{
+  width:100%;
+  padding:13px;
+  color:white;
+  background:#080e18;
+  border:1px solid #26394b;
+  outline:none;
+}
+input:focus{border-color:var(--cyan);box-shadow:0 0 10px #00f0ff22}
+.btn{
+  padding:12px 18px;
+  background:transparent;
+  color:var(--cyan);
+  border:1px solid var(--cyan);
+  font-family:Orbitron,sans-serif;
+  font-size:11px;
+  letter-spacing:1px;
+  transition:.2s;
+}
+.btn:hover{background:var(--cyan);color:#061018;box-shadow:0 0 15px #00f0ff66}
+.btn.secondary{border-color:var(--pink);color:var(--pink)}
+.btn.secondary:hover{background:var(--pink);color:white}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.small{
+  color:var(--muted);
+  font-size:13px;
+  margin-top:14px;
+}
+#dashboard{display:none}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+}
+.stat{
+  padding:15px 8px;
+  background:#080e18;
+  border:1px solid #26394b;
+  text-align:center;
+}
+.stat strong{
+  display:block;
+  font-family:Orbitron,sans-serif;
+  color:var(--cyan);
+  font-size:23px;
+}
+.stat span{font-size:11px;color:var(--muted);letter-spacing:1px}
+.progress{
+  height:8px;
+  background:#26313d;
+  margin-top:12px;
+}
+.progress-fill{
+  height:100%;
+  width:0%;
+  background:var(--cyan);
+  box-shadow:0 0 12px var(--cyan);
+}
+.mission{
+  border:1px solid #26394b;
+  background:#0a111c;
+  padding:14px;
+  margin:10px 0;
+}
+.mission h3{margin:0 0 5px;color:var(--cyan);font-size:17px}
+.mission p{margin:0;color:var(--muted);font-size:14px}
+.reward{color:var(--pink);font-weight:700;margin-top:8px}
+#notice{margin-top:14px;color:var(--pink);font-size:14px}
+.nav{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-bottom:15px;
+}
+.section{display:none}
+.section.active{display:block}
+.rank-list{line-height:2;color:var(--muted)}
+@media(max-width:550px){
+  .shell{margin:20px auto}
+  .window{padding:16px}
+  .stats{gap:6px}
+  .stat strong{font-size:18px}
+}
 </style>
 </head>
+
 <body>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="shell">
-<header><div class="brand">NOAHLEX // HUNTER SYSTEM</div><div class="status"><i class="dot"></i>SYSTEM ONLINE</div></header>
-<section class="hero"><div class="eyebrow">[ PROGRAMA DE RECOMPENSAS ]</div><h1>Tu historia.<br><span>Tu progreso.</span></h1><p class="sub">Cada tatuaje, cada encargo y cada misión te acerca al siguiente rango.</p></section>
+  <header>
+    <div class="logo">NOAHLEX</div>
+    <div class="subtitle">HUNTER SYSTEM // CLIENT DATABASE</div>
+  </header>
 
-<section id="register" class="panel floating">
-<div class="panel-title">01 / IDENTIFICACIÓN DEL CAZADOR</div>
-<p class="sub">Crea tu ficha para empezar a acumular experiencia.</p>
-<label for="name">Nombre o alias</label><input id="name" maxlength="32" placeholder="¿Cómo te llamamos?">
-<label for="insta">Instagram (opcional)</label><input id="insta" maxlength="40" placeholder="@tu_usuario">
-<button class="btn" id="registerBtn">CREAR MI FICHA ↗</button>
-<p class="small">Prototipo: esta versión guarda la ficha en este navegador. Más adelante conectaremos cuentas reales para sincronizarla entre dispositivos.</p>
-</section>
+  <section class="window" id="auth">
+    <h2 class="window-title" id="authTitle">INICIAR SESIÓN</h2>
 
-<section id="dashboard" class="hidden">
-<div class="panel">
-<div class="profile-head"><div><div class="panel-title">02 / PERFIL ACTIVO</div><div class="hunter" id="profileName">Cazador</div><div class="muted" id="profileInsta"></div></div><div class="rank" id="rank">RANGO E</div></div>
-<div class="xpnum" id="xpTotal">0 XP</div><div class="xpmeta" id="xpNext">0 / 500 XP para Rango D</div>
-<div class="bar"><div class="fill" id="xpBar"></div></div>
-<div class="stats"><div class="stat"><b id="completedCount">0</b><span>MISIONES COMPLETADAS</span></div><div class="stat"><b id="nextReward">500 XP</b><span>PRÓXIMO DESBLOQUEO</span></div></div>
-</div>
-<div class="panel"><div class="panel-title">03 / MISIONES DISPONIBLES</div><div id="missions"></div><div class="notice">Las misiones se validan en el estudio. Cuando completes una, Noahlex actualizará tu experiencia.</div></div>
-<div class="panel"><div class="panel-title">04 / REGISTRO DE EXPERIENCIA</div><div id="history"><p class="small">Todavía no tienes movimientos registrados.</p></div></div>
-<button class="btn secondary" id="logoutBtn">CERRAR SESIÓN EN ESTE DISPOSITIVO</button>
-</section>
+    <div id="registerFields" style="display:none">
+      <label for="username">NOMBRE DE CAZADOR</label>
+      <input id="username" maxlength="24" placeholder="Tu alias">
 
-<section id="ranks" class="panel">
-<div class="panel-title">ARCHIVO // RANGOS Y RECOMPENSAS</div>
-<div class="history-item"><span>Rango E · Iniciado</span><span class="muted">0 XP</span></div>
-<div class="history-item"><span>Rango D · Aprendiz</span><span class="muted">500 XP</span></div>
-<div class="history-item"><span>Rango C · Aventurero</span><span class="muted">1.500 XP</span></div>
-<div class="history-item"><span>Rango B · Guerrero</span><span class="muted">3.500 XP</span></div>
-<div class="history-item"><span>Rango S · Leyenda</span><span class="muted">7.000 XP</span></div>
-<p class="small">Las recompensas definitivas y sus condiciones se anunciarán dentro del sistema.</p>
-</section>
-<footer>NOAHLEX TATTOO · EXPERIENCE PROTOCOL v0.1</footer>
-</div>
-<nav class="nav"><button class="active" data-go="home"><span>⌂</span>INICIO</button><button data-go="missions"><span>⚔</span>MISIONES</button><button data-go="ranks"><span>◈</span>RANGOS</button><button data-go="profile"><span>◎</span>PERFIL</button></nav>
-<script>
-const KEY='noahlex_hunter_demo_v1';
-const missions=[
- {id:'first_tattoo',icon:'✦',name:'Primer despertar',desc:'Completa tu primer tatuaje con Noahlex.',xp:500},
- {id:'art_commission',icon:'◇',name:'Encargo artístico',desc:'Encarga un retrato, grabado u otra pieza artística.',xp:300},
- {id:'return_visit',icon:'↗',name:'Regreso al sistema',desc:'Vuelve para un nuevo tatuaje o encargo.',xp:250},
- {id:'refer_friend',icon:'⌁',name:'Recluta aliado',desc:'Recomienda a alguien que complete un encargo.',xp:400}
-];
-let user=null;
-const $=id=>document.getElementById(id);
-function load(){try{user=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){user=null}render()}
-function save(){localStorage.setItem(KEY,JSON.stringify(user));render()}
-function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2600)}
-function rankFor(xp){if(xp>=7000)return ['S','Leyenda',7000];if(xp>=3500)return ['B','Guerrero',3500];if(xp>=1500)return ['C','Aventurero',1500];if(xp>=500)return ['D','Aprendiz',500];return ['E','Iniciado',0]}
-function nextRank(xp){return [{n:'D',v:500},{n:'C',v:1500},{n:'B',v:3500},{n:'S',v:7000}].find(r=>xp<r.v)||null}
-function render(){
- $('register').classList.toggle('hidden',!!user);$('dashboard').classList.toggle('hidden',!user);
- if(!user)return;
- const [code,label]=rankFor(user.xp);$('profileName').textContent=user.name;$('profileInsta').textContent=user.insta||'Cazador registrado';$('rank').textContent='RANGO '+code+' · '+label.toUpperCase();$('xpTotal').textContent=user.xp.toLocaleString('es-ES')+' XP';
- const next=nextRank(user.xp);let base=({D:0,C:500,B:1500,S:3500}[next?.n]??7000);
- $('xpNext').textContent=next?(user.xp-base).toLocaleString('es-ES')+' / '+(next.v-base).toLocaleString('es-ES')+' XP hacia Rango '+next.n:'RANGO MÁXIMO ALCANZADO';
- $('xpBar').style.width=next?Math.max(0,Math.min(100,(user.xp-base)/(next.v-base)*100))+'%':'100%';
- $('completedCount').textContent=user.history.length;$('nextReward').textContent=next?next.v.toLocaleString('es-ES')+' XP':'MAX';
- $('missions').innerHTML=missions.map(m=>{const done=user.completed.includes(m.id);return `<div class="mission"><div class="mission-icon">${m.icon}</div><div class="mission-info"><b>${m.name}</b><small>${m.desc}</small></div><div class="xp-tag">${done?'COMPLETADA':'+'+m.xp+' XP'}</div></div>`}).join('');
- $('history').innerHTML=user.history.length?user.history.slice().reverse().map(h=>`<div class="history-item"><span>${escapeHtml(h.label)}<br><small class="muted">${escapeHtml(h.date)}</small></span><span class="positive">+${h.xp} XP</span></div>`).join(''):'<p class="small">Todavía no tienes movimientos registrados.</p>';
+      <label for="instagram">INSTAGRAM (OPCIONAL)</label>
+      <input id="instagram" placeholder="@usuario">
+    </div>
+
+    <label for="email">CORREO ELECTRÓNICO</label>
+    <input id="email" type="email" autocomplete="email" placeholder="correo@ejemplo.com">
+
+    <label for="password">CONTRASEÑA</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres">
+
+    <div class="actions">
+      <button class="btn" id="authButton" onclick="handleAuth()">ACCEDER</button>
+      <button class="btn secondary" id="switchButton" onclick="toggleAuth()">CREAR CUENTA</button>
+    </div>
+    <div id="notice"></div>
+    <p class="small">Tu progreso quedará guardado en tu cuenta.</p>
+  </section>
+
+  <main id="dashboard">
+    <section class="window">
+      <h2 class="window-title">PERFIL DE CAZADOR</h2>
+      <p>IDENTIFICACIÓN: <strong id="playerName">---</strong></p>
+      <p>RANGO ACTUAL: <strong id="playerRank">E</strong></p>
+
+      <div class="stats">
+        <div class="stat"><strong id="xpValue">0</strong><span>EXPERIENCIA</span></div>
+        <div class="stat"><strong id="levelValue">1</strong><span>NIVEL</span></div>
+        <div class="stat"><strong id="nextValue">500</strong><span>SIGUIENTE RANGO</span></div>
+      </div>
+      <div class="progress"><div class="progress-fill" id="xpBar"></div></div>
+    </section>
+
+    <nav class="nav">
+      <button class="btn" onclick="showSection('missions')">MISIONES</button>
+      <button class="btn" onclick="showSection('history')">HISTORIAL</button>
+      <button class="btn" onclick="showSection('ranks')">RANGOS</button>
+      <button class="btn secondary" onclick="logout()">SALIR</button>
+    </nav>
+
+    <section class="window section active" id="missions">
+      <h2 class="window-title">MISIONES DISPONIBLES</h2>
+      <div id="missionList">Cargando misiones...</div>
+    </section>
+
+    <section class="window section" id="history">
+      <h2 class="window-title">REGISTRO DE ACTIVIDAD</h2>
+      <div id="historyList">Todavía no hay misiones validadas.</div>
+    </section>
+
+    <section class="window section" id="ranks">
+      <h2 class="window-title">CLASIFICACIÓN</h2>
+      <div class="rank-list">
+        RANGO E — NOVATO: 0 XP<br>
+        RANGO D — INICIADO: 500 XP<br>
+        RANGO C — CAZADOR: 1.500 XP<br>
+        RANGO B — ÉLITE: 3.500 XP<br>
+        RANGO S — LEYENDA: 7.000 XP
+      </div>
+    </section>
+  </main>
+                          </div>
+                          <script>
+// CONFIGURACIÓN DE SUPABASE
+const SUPABASE_URL =<script>
+// CONFIGURACIÓN DE SUPABASE
+const SUPABASE_URL = 'PEGA_AQUI_TU_PROJECT_URL';
+const SUPABASE_PUBLISHABLE_KEY = 'PEGA_AQUI_TU_PUBLISHABLE_KEY';
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+let registering = false;
+let currentUser = null;
+
+function notice(message) {
+  document.getElementById('notice').textContent = message;
 }
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-$('registerBtn').addEventListener('click',()=>{const name=$('name').value.trim(),insta=$('insta').value.trim();if(name.length<2){toast('Introduce un nombre de al menos 2 caracteres.');return}user={name,insta,xp:0,completed:[],history:[]};save();toast('Ficha creada. Bienvenido al sistema, '+name+'.')});
-$('logoutBtn').addEventListener('click',()=>{if(confirm('¿Cerrar la ficha en este navegador? Los datos guardados aquí se conservarán.')){user=null;render();toast('Sesión cerrada.')}});
-document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x===b));const target=b.dataset.go;if(target==='home')window.scrollTo({top:0,behavior:'smooth'});if(target==='missions')document.querySelector('#missions')?.scrollIntoView({behavior:'smooth',block:'center'});if(target==='ranks')$('ranks').scrollIntoView({behavior:'smooth',block:'center'});if(target==='profile')$('dashboard').scrollIntoView({behavior:'smooth',block:'start'});if(!user&&target==='profile')$('register').scrollIntoView({behavior:'smooth'})}));
-load();
+
+function toggleAuth() {
+  registering = !registering;
+
+  document.getElementById('registerFields').style.display =
+    registering ? 'block' : 'none';
+
+  document.getElementById('authTitle').textContent =
+    registering ? 'CREAR CUENTA' : 'INICIAR SESIÓN';
+
+  document.getElementById('authButton').textContent =
+    registering ? 'REGISTRARSE' : 'ACCEDER';
+
+  document.getElementById('switchButton').textContent =
+    registering ? 'VOLVER AL ACCESO' : 'CREAR CUENTA';
+
+  notice('');
+}
+
+async function handleAuth() {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const button = document.getElementById('authButton');
+
+  if (!email || !password) {
+    notice('Introduce tu correo y contraseña.');
+    return;
+  }
+
+  if (password.length < 6) {
+    notice('La contraseña debe tener al menos 6 caracteres.');
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'CONECTANDO...';
+  notice('');
+
+  try {
+    let result;
+
+    if (registering) {
+      const username = document.getElementById('username').value.trim();
+      const instagram = document.getElementById('instagram').value.trim();
+
+      if (username.length < 3) {
+        notice('El alias debe tener al menos 3 caracteres.');
+        return;
+      }
+
+      result = await db.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            username,
+            instagram
+          }
+        }
+      });
+
+      if (result.error) throw result.error;
+
+      if (!result.data.session) {
+        notice('Cuenta creada. Revisa tu correo para confirmar el registro.');
+        return;
+      }
+
+      currentUser = result.data.user;
+      await loadDashboard();
+
+    } else {
+      result = await db.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (result.error) throw result.error;
+
+      currentUser = result.data.user;
+      await loadDashboard();
+    }
+
+  } catch (error) {
+    notice('ERROR: ' + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = registering ? 'REGISTRARSE' : 'ACCEDER';
+  }
+}
+
+async function loadDashboard() {
+  const { data: userData, error: userError } =
+    await db.auth.getUser();
+
+  if (userError) throw userError;
+
+  currentUser = userData.user;
+
+  const { data: profile, error: profileError } = await db
+    .from('profiles')
+    .select('username, instagram, xp')
+    .eq('id', currentUser.id)
+    .single();
+
+  if (profileError) throw profileError;
+
+  const { data: missions, error: missionsError } = await db
+    .from('missions')
+    .select('id, title, description, xp_reward')
+    .eq('active', true)
+    .order('id');
+
+  if (missionsError) throw missionsError;
+
+  const { data: completed, error: completedError } = await db
+    .from('completed_missions')
+    .select('mission_id, completed_at, missions(title)')
+    .eq('user_id', currentUser.id);
+
+  if (completedError) throw completedError;
+
+  document.getElementById('auth').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+
+  document.getElementById('playerName').textContent =
+    profile.username || 'Cazador';
+
+  const xp = profile.xp || 0;
+  document.getElementById('xpValue').textContent = xp;
+
+  let rank = 'E';
+  let level = 1;
+  let next = 500;
+  let previous = 0;
+
+  if (xp >= 7000) {
+    rank = 'S'; level = 5; next = 7000; previous = 7000;
+  } else if (xp >= 3500) {
+    rank = 'B'; level = 4; next = 7000; previous = 3500;
+  } else if (xp >= 1500) {
+    rank = 'C'; level = 3; next = 3500; previous = 1500;
+  } else if (xp >= 500) {
+    rank = 'D'; level = 2; next = 1500; previous = 500;
+  }
+
+  document.getElementById('playerRank').textContent = rank;
+  document.getElementById('levelValue').textContent = level;
+  document.getElementById('nextValue').textContent =
+    xp >= 7000 ? 'MAX' : next;
+
+  const progress = xp >= 7000
+    ? 100
+    : Math.max(0, Math.min(100, ((xp - previous) / (next - previous)) * 100));
+
+  document.getElementById('xpBar').style.width = progress + '%';
+
+  const completedIds = (completed || []).map(item => item.mission_id);
+
+  const available = (missions || []).filter(
+    mission => !completedIds.includes(mission.id)
+  );
+
+  document.getElementById('missionList').innerHTML =
+    available.length
+      ? available.map(mission => `
+        <div class="mission">
+          <h3>${escapeHTML(mission.title)}</h3>
+          <p>${escapeHTML(mission.description || '')}</p>
+          <div class="reward">RECOMPENSA: ${mission.xp_reward} XP</div>
+        </div>
+      `).join('')
+      : '<p>No hay misiones pendientes.</p>';
+
+  document.getElementById('historyList').innerHTML =
+    completed && completed.length
+      ? completed.map(item => `
+        <div class="mission">
+          <h3>${escapeHTML(item.missions?.title || 'Misión completada')}</h3>
+          <p>VALIDADA</p>
+        </div>
+      `).join('')
+      : '<p>Todavía no hay misiones validadas.</p>';
+
+  notice('');
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  })[char]);
+}
+
+function showSection(sectionId) {
+  document.querySelectorAll('.section').forEach(section => {
+    section.classList.remove('active');
+  });
+
+  document.getElementById(sectionId).classList.add('active');
+}
+
+async function logout() {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    notice(error.message);
+    return;
+  }
+
+  currentUser = null;
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('auth').style.display = 'block';
+  document.getElementById('email').value = '';
+  document.getElementById('password').value = '';
+  notice('Sesión cerrada.');
+}
+
+async function init() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    notice(error.message);
+    return;
+  }
+
+  if (data.session) {
+    try {
+      await loadDashboard();
+    } catch (error) {
+      notice('ERROR: ' + error.message);
+    }
+  }
+}
+
+init();
 </script>
-</body></html> usados.push(c);
-  localStorage.setItem('cazador_usados',JSON.stringify(usados));
-  const nuevoXP=parseInt(localStorage.getItem('cazador_xp')||'0')+codigos[c];
-  localStorage.setItem('cazador_xp',nuevoXP);
-  document.getElementById('inp-code').value='';
-  actualizarUI();
-  aviso('[ ¡SUBIDA DE XP! ]','Has recibido +'+codigos[c]+' XP.');
+</body>
+</html> ;
+const SUPABASE_PUBLISHABLE_KEY = '{"error":"requested path is invalid"}
+ 
+URL https://kqqhgueddcppvhaaxaat.supabase.co;
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+let registering = false;
+let currentUser = null;
+
+function notice(message) {
+  document.getElementById('notice').textContent = message;
 }
-const f=[
-  "¡Misión Aceptada! El Sistema ordena que te tatúes este mes en el brazo.",
-  "Suerte Crítica: Tira hoy en la Cápsula Plata, hay un diseño para ti.",
-  "Aviso: Si te tatúas las costillas recibirás daño crítico. Mejor en pierna.",
-  "Aura +100: Ven a probarte una lámina transparente al estudio sin compromiso.",
-  "Trae a un amigo al estudio y ambos sumaréis +200 XP extras.",
-  "Un retrato o espejo grabado sumará XP directos a tu rango."
-];
-function oraculo(){
-  aviso('[ MENSAJE DEL ORÁCULO ]',f[Math.floor(Math.random()*f.length)]);
+
+function toggleAuth() {
+  registering = !registering;
+
+  document.getElementById('registerFields').style.display =
+    registering ? 'block' : 'none';
+
+  document.getElementById('authTitle').textContent =
+    registering ? 'CREAR CUENTA' : 'INICIAR SESIÓN';
+
+  document.getElementById('authButton').textContent =
+    registering ? 'REGISTRARSE' : 'ACCEDER';
+
+  document.getElementById('switchButton').textContent =
+    registering ? 'VOLVER AL ACCESO' : 'CREAR CUENTA';
+
+  notice('');
 }
-actualizarUI();
+
+async function handleAuth() {
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const button = document.getElementById('authButton');
+
+  if (!email || !password) {
+    notice('Introduce tu correo y contraseña.');
+    return;
+  }
+
+  if (password.length < 6) {
+    notice('La contraseña debe tener al menos 6 caracteres.');
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'CONECTANDO...';
+  notice('');
+
+  try {
+    let result;
+
+    if (registering) {
+      const username = document.getElementById('username').value.trim();
+      const instagram = document.getElementById('instagram').value.trim();
+
+      if (username.length < 3) {
+        notice('El alias debe tener al menos 3 caracteres.');
+        return;
+      }
+
+      result = await db.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            username,
+            instagram
+          }
+        }
+      });
+
+      if (result.error) throw result.error;
+
+      if (!result.data.session) {
+        notice('Cuenta creada. Revisa tu correo para confirmar el registro.');
+        return;
+      }
+
+      currentUser = result.data.user;
+      await loadDashboard();
+
+    } else {
+      result = await db.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (result.error) throw result.error;
+
+      currentUser = result.data.user;
+      await loadDashboard();
+    }
+
+  } catch (error) {
+    notice('ERROR: ' + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = registering ? 'REGISTRARSE' : 'ACCEDER';
+  }
+}
+
+async function loadDashboard() {
+  const { data: userData, error: userError } =
+    await db.auth.getUser();
+
+  if (userError) throw userError;
+
+  currentUser = userData.user;
+
+  const { data: profile, error: profileError } = await db
+    .from('profiles')
+    .select('username, instagram, xp')
+    .eq('id', currentUser.id)
+    .single();
+
+  if (profileError) throw profileError;
+
+  const { data: missions, error: missionsError } = await db
+    .from('missions')
+    .select('id, title, description, xp_reward')
+    .eq('active', true)
+    .order('id');
+
+  if (missionsError) throw missionsError;
+
+  const { data: completed, error: completedError } = await db
+    .from('completed_missions')
+    .select('mission_id, completed_at, missions(title)')
+    .eq('user_id', currentUser.id);
+
+  if (completedError) throw completedError;
+
+  document.getElementById('auth').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+
+  document.getElementById('playerName').textContent =
+    profile.username || 'Cazador';
+
+  const xp = profile.xp || 0;
+  document.getElementById('xpValue').textContent = xp;
+
+  let rank = 'E';
+  let level = 1;
+  let next = 500;
+  let previous = 0;
+
+  if (xp >= 7000) {
+    rank = 'S'; level = 5; next = 7000; previous = 7000;
+  } else if (xp >= 3500) {
+    rank = 'B'; level = 4; next = 7000; previous = 3500;
+  } else if (xp >= 1500) {
+    rank = 'C'; level = 3; next = 3500; previous = 1500;
+  } else if (xp >= 500) {
+    rank = 'D'; level = 2; next = 1500; previous = 500;
+  }
+
+  document.getElementById('playerRank').textContent = rank;
+  document.getElementById('levelValue').textContent = level;
+  document.getElementById('nextValue').textContent =
+    xp >= 7000 ? 'MAX' : next;
+
+  const progress = xp >= 7000
+    ? 100
+    : Math.max(0, Math.min(100, ((xp - previous) / (next - previous)) * 100));
+
+  document.getElementById('xpBar').style.width = progress + '%';
+
+  const completedIds = (completed || []).map(item => item.mission_id);
+
+  const available = (missions || []).filter(
+    mission => !completedIds.includes(mission.id)
+  );
+
+  document.getElementById('missionList').innerHTML =
+    available.length
+      ? available.map(mission => `
+        <div class="mission">
+          <h3>${escapeHTML(mission.title)}</h3>
+          <p>${escapeHTML(mission.description || '')}</p>
+          <div class="reward">RECOMPENSA: ${mission.xp_reward} XP</div>
+        </div>
+      `).join('')
+      : '<p>No hay misiones pendientes.</p>';
+
+  document.getElementById('historyList').innerHTML =
+    completed && completed.length
+      ? completed.map(item => `
+        <div class="mission">
+          <h3>${escapeHTML(item.missions?.title || 'Misión completada')}</h3>
+          <p>VALIDADA</p>
+        </div>
+      `).join('')
+      : '<p>Todavía no hay misiones validadas.</p>';
+
+  notice('');
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  })[char]);
+}
+
+function showSection(sectionId) {
+  document.querySelectorAll('.section').forEach(section => {
+    section.classList.remove('active');
+  });
+
+  document.getElementById(sectionId).classList.add('active');
+}
+
+async function logout() {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    notice(error.message);
+    return;
+  }
+
+  currentUser = null;
+  document.getElementById('dashboard').style.display = 'none';
+  document.getElementById('auth').style.display = 'block';
+  document.getElementById('email').value = '';
+  document.getElementById('password').value = '';
+  notice('Sesión cerrada.');
+}
+
+async function init() {
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    notice(error.message);
+    return;
+  }
+
+  if (data.session) {
+    try {
+      await loadDashboard();
+    } catch (error) {
+      notice('ERROR: ' + error.message);
+    }
+  }
+}
+
+init();
 </script>
 </body>
 </html>
