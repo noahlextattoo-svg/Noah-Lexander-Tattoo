@@ -329,6 +329,7 @@ async function logout(){ if(sb) await sb.auth.signOut(); location.reload(); }
 
 /* ============ ARRANQUE ============ */
 
+
 (async function init(){
   $('#app').classList.add('hide');
   $('#auth').classList.remove('hide');
@@ -344,6 +345,14 @@ async function logout(){ if(sb) await sb.auth.signOut(); location.reload(); }
       $('#app').classList.add('hide');
       $('#auth').classList.remove('hide');
       setMode('new');
+      return;
+    }
+
+    if(ev === 'SIGNED_IN' && session){
+      (async ()=>{
+        await loadRemote(session.user);
+        enter();
+      })();
       return;
     }
 
@@ -366,6 +375,7 @@ async function logout(){ if(sb) await sb.auth.signOut(); location.reload(); }
   await loadRemote(data.session.user);
   enter();
 })();
+
 
 </script>
 </body>
