@@ -104,7 +104,21 @@ footer{text-align:center;color:#596b85;font:10px Orbitron,sans-serif;letter-spac
   <p class="small">Tu ficha quedará vinculada a tu cuenta y podrás acceder desde otros dispositivos.</p>
 </section>
 
-<section id="dashboard" class="hidden">
+<section id="resetPanel" class="panel hidden">
+  <div class="panel-title">RECUPERACIÓN // NUEVA CONTRASEÑA</div>
+
+  <p class="sub">Introduce tu nueva contraseña.</p>
+
+  <label for="newPassword">Nueva contraseña</label>
+  <input id="newPassword" type="password"
+    autocomplete="new-password"
+    placeholder="Mínimo 6 caracteres">
+
+  <button class="btn" id="savePasswordBtn">
+    GUARDAR CONTRASEÑA
+  </button>
+</section>
+  <section id="dashboard" class="hidden">
   <div class="panel">
     <div class="profile-head">
       <div>
