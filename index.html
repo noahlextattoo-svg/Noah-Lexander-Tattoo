@@ -1,964 +1,320 @@
-
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#080b14">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050810">
 <title>NOAHLEX // HUNTER SYSTEM</title>
-
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap');
-
-:root {
-  --bg: #060811;
-  --panel: rgba(15, 20, 38, .88);
-  --panel-light: rgba(27, 34, 59, .72);
-  --line: rgba(91, 190, 255, .25);
-  --cyan: #62d9ff;
-  --cyan-glow: rgba(98, 217, 255, .25);
-  --violet: #ad91ff;
-  --violet-glow: rgba(173, 145, 255, .2);
-  --gold: #ffd477;
-  --gold-glow: rgba(255, 212, 119, .2);
-  --red: #ff526d;
-  --green: #83f5c2;
-  --muted: #8998b5;
-  --white: #eef5ff;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  color: var(--white);
-  font-family: Rajdhani, Arial, sans-serif;
-  background:
-    radial-gradient(ellipse at 15% 0%, #202344 0%, transparent 42%),
-    radial-gradient(ellipse at 95% 35%, #102b40 0%, transparent 38%),
-    linear-gradient(145deg, #090b18, #050710 70%);
-  overflow-x: hidden;
-}
-
-body:before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: .13;
-  background-image:
-    linear-gradient(rgba(98,217,255,.16) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(98,217,255,.16) 1px, transparent 1px);
-  background-size: 38px 38px;
-  mask-image: linear-gradient(to bottom, black, transparent 90%);
-}
-
-body:after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: .12;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent 0px,
-    transparent 3px,
-    rgba(255,255,255,.035) 4px
-  );
-}
-
-.shell {
-  width: min(100% - 28px, 680px);
-  margin: auto;
-  padding: 18px 0 110px;
-  position: relative;
-  z-index: 1;
-}
-
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 4px 17px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 24px;
-  position: relative;
-}
-
-header:after {
-  content: "";
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: 90px;
-  height: 2px;
-  background: var(--cyan);
-  box-shadow: 0 0 12px var(--cyan);
-}
-
-.brand {
-  font: 800 14px Orbitron, sans-serif;
-  letter-spacing: 2px;
-  color: var(--cyan);
-  text-shadow: 0 0 14px var(--cyan-glow);
-}
-
-.status {
-  font: 600 10px Orbitron, sans-serif;
-  color: var(--green);
-  letter-spacing: 1px;
-}
-
-.dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--green);
-  margin-right: 6px;
-  box-shadow: 0 0 10px var(--green);
-}
-
-.hero {
-  margin: 22px 0 24px;
-}
-
-.eyebrow {
-  font: 600 10px Orbitron, sans-serif;
-  letter-spacing: 2.5px;
-  color: var(--cyan);
-  margin-bottom: 11px;
-  text-shadow: 0 0 12px var(--cyan-glow);
-}
-
-.hero h1 {
-  font: 800 clamp(25px, 7vw, 38px) Orbitron, sans-serif;
-  line-height: 1.2;
-  margin: 0 0 10px;
-  letter-spacing: -1px;
-}
-
-.hero h1 span {
-  color: var(--cyan);
-  text-shadow: 0 0 22px var(--cyan-glow);
-}
-
-.sub {
-  color: var(--muted);
-  font-size: 16px;
-  line-height: 1.45;
-}
-
-.panel {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background:
-    linear-gradient(135deg, rgba(25,34,60,.94), rgba(9,13,27,.96));
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  padding: 19px;
-  margin: 16px 0;
-  backdrop-filter: blur(18px);
-  box-shadow:
-    0 15px 40px rgba(0,0,0,.32),
-    inset 0 1px 0 rgba(255,255,255,.045);
-  clip-path: none;
-}
-
-.panel:before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  left: 18px;
-  width: 76px;
-  height: 2px;
-  background: var(--cyan);
-  box-shadow: 0 0 14px var(--cyan);
-}
-
-.panel:after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 35px;
-  height: 35px;
-  border-top: 1px solid rgba(98,217,255,.35);
-  border-right: 1px solid rgba(98,217,255,.35);
-  pointer-events: none;
-}
-
-.panel-title {
-  font: 600 10px Orbitron, sans-serif;
-  letter-spacing: 1.7px;
-  color: var(--cyan);
-  margin-bottom: 15px;
-  text-transform: uppercase;
-}
-
-label {
-  display: block;
-  color: #c1cde3;
-  font-size: 14px;
-  margin: 12px 0 6px;
-}
-
-input {
-  width: 100%;
-  padding: 14px;
-  background: rgba(4,8,19,.85);
-  border: 1px solid #354763;
-  border-radius: 8px;
-  color: var(--white);
-  font: 500 16px Rajdhani, sans-serif;
-  outline: none;
-  transition: .2s ease;
-}
-
-input:focus {
-  border-color: var(--cyan);
-  box-shadow: 0 0 0 3px rgba(98,217,255,.09), 0 0 18px var(--cyan-glow);
-}
-
-input::placeholder {
-  color: #63728d;
-}
-
-button {
-  font: 700 12px Orbitron, sans-serif;
-  letter-spacing: .7px;
-  cursor: pointer;
-  transition: .2s ease;
-}
-
-.btn {
-  width: 100%;
-  border: 1px solid var(--cyan);
-  border-radius: 7px;
-  padding: 15px 13px;
-  margin-top: 14px;
-  color: #07101c;
-  background: linear-gradient(105deg, #58cfff, #a5edff);
-  box-shadow: 0 0 20px rgba(98,217,255,.13);
-}
-
-.btn:hover {
-  filter: brightness(1.12);
-  box-shadow: 0 0 25px rgba(98,217,255,.28);
-  transform: translateY(-1px);
-}
-
-.btn.secondary {
-  background: rgba(98,217,255,.04);
-  color: var(--cyan);
-  border: 1px solid var(--line);
-  box-shadow: none;
-}
-
-.btn.secondary:hover {
-  background: rgba(98,217,255,.12);
-}
-
-.btn:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.switch {
-  background: none;
-  border: 0;
-  color: var(--cyan);
-  font: 600 14px Rajdhani, sans-serif;
-  text-decoration: none;
-  padding: 13px 0 0;
-}
-
-.switch:hover {
-  color: white;
-}
-
-.small {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.5;
-  margin: 11px 0 0;
-}
-
-.hidden {
-  display: none !important;
-}
-
-.profile-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.rank {
-  font: 700 10px Orbitron, sans-serif;
-  color: var(--gold);
-  border: 1px solid rgba(255,212,119,.4);
-  background: rgba(255,212,119,.07);
-  border-radius: 6px;
-  padding: 8px 9px;
-  box-shadow: 0 0 14px var(--gold-glow);
-}
-
-.hunter {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: .5px;
-}
-
-.muted {
-  color: var(--muted);
-}
-
-.xpnum {
-  font: 700 32px Orbitron, sans-serif;
-  color: var(--cyan);
-  margin: 13px 0 4px;
-  text-shadow: 0 0 18px var(--cyan-glow);
-}
-
-.xpmeta {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.bar {
-  height: 10px;
-  background: #050914;
-  border: 1px solid #31445e;
-  border-radius: 99px;
-  overflow: hidden;
-  margin: 14px 0 8px;
-}
-
-.fill {
-  height: 100%;
-  width: 0;
-  background: linear-gradient(90deg, #4bcfff, #a78aff);
-  box-shadow: 0 0 15px var(--cyan);
-  transition: width .7s ease;
-}
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.stat {
-  padding: 13px;
-  border: 1px solid rgba(255,255,255,.09);
-  background: rgba(255,255,255,.035);
-  border-radius: 9px;
-}
-
-.stat b {
-  display: block;
-  font: 700 18px Orbitron, sans-serif;
-}
-
-.stat span {
-  font-size: 10px;
-  color: var(--muted);
-  letter-spacing: .5px;
-}
-
-.mission {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  padding: 14px 0;
-  border-bottom: 1px solid rgba(255,255,255,.09);
-}
-
-.mission:last-child {
-  border: 0;
-}
-
-.mission-icon {
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  color: var(--cyan);
-  background: rgba(98,217,255,.06);
-  font-size: 18px;
-}
-
-.mission-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.mission-info b {
-  display: block;
-  font-size: 16px;
-}
-
-.mission-info small {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.xp-tag {
-  font: 700 10px Orbitron, sans-serif;
-  color: var(--green);
-  white-space: nowrap;
-}
-
-.history-item {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 11px 0;
-  border-bottom: 1px solid rgba(255,255,255,.08);
-  font-size: 14px;
-}
-
-.history-item:last-child {
-  border-bottom: 0;
-}
-
-.positive {
-  color: var(--green);
-  font: 700 10px Orbitron, sans-serif;
-}
-
-.notice {
-  padding: 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(98,217,255,.23);
-  background: rgba(98,217,255,.055);
-  color: #b8d7e7;
-  font-size: 13px;
-  line-height: 1.5;
-  margin-top: 13px;
-}
-
-.nav {
-  position: fixed;
-  z-index: 5;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  gap: 5px;
-  padding: 10px 10px max(13px, env(safe-area-inset-bottom));
-  background: rgba(5,8,17,.94);
-  border-top: 1px solid var(--line);
-  backdrop-filter: blur(20px);
-  box-shadow: 0 -10px 35px rgba(0,0,0,.35);
-}
-
-.nav button {
-  width: min(25%, 140px);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  color: #8493ad;
-  padding: 8px 3px;
-  font-size: 9px;
-}
-
-.nav button.active {
-  color: var(--cyan);
-  background: rgba(98,217,255,.08);
-  border-color: rgba(98,217,255,.17);
-  text-shadow: 0 0 12px var(--cyan-glow);
-}
-
-.nav button:hover {
-  color: white;
-}
-
-.nav span {
-  display: block;
-  font-size: 20px;
-  margin-bottom: 4px;
-}
-
-.toast {
-  position: fixed;
-  z-index: 20;
-  top: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(90%, 420px);
-  padding: 14px 16px;
-  border: 1px solid var(--cyan);
-  background: rgba(9,18,35,.97);
-  border-radius: 9px;
-  text-align: center;
-  font-weight: 600;
-  box-shadow: 0 0 25px var(--cyan-glow);
-  display: none;
-}
-
-footer {
-  text-align: center;
-  color: #64728d;
-  font: 9px Orbitron, sans-serif;
-  letter-spacing: 1.3px;
-  padding: 20px 10px;
-}
-
-@media (max-width: 480px) {
-  .shell {
-    width: calc(100% - 22px);
-    padding-top: 12px;
-  }
-
-  .panel {
-    padding: 16px;
-    margin: 13px 0;
-  }
-
-  .hero {
-    margin-top: 17px;
-  }
-
-  .hunter {
-    font-size: 21px;
-  }
-
-  .xpnum {
-    font-size: 28px;
-  }
-
-  .nav {
-    gap: 2px;
-    padding-left: 5px;
-    padding-right: 5px;
-  }
-
-  .nav button {
-    font-size: 8px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *, *:before, *:after {
-    scroll-behavior: auto !important;
-    transition-duration: .01ms !important;
-    animation-duration: .01ms !important;
-  }
-}
+:root{--bg:#050810;--bg2:#0a1022;--cy:#22e6ff;--vi:#a368ff;--go:#ffc857;--re:#ff2d55;--tx:#dfe8f5;--mu:#7c8aa5;--ok:#37e29a;
+--glass:rgba(12,20,40,.72);--line:rgba(34,230,255,.28)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font:500 16px/1.4 Rajdhani,sans-serif;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+background:radial-gradient(900px 500px at 80% -10%,rgba(163,104,255,.18),transparent),radial-gradient(700px 500px at 0% 100%,rgba(34,230,255,.12),transparent),
+linear-gradient(rgba(34,230,255,.04) 1px,transparent 1px) 0 0/100% 4px,
+linear-gradient(90deg,rgba(34,230,255,.035) 1px,transparent 1px) 0 0/44px 100%}
+h1,h2,h3,.orb{font-family:Orbitron,sans-serif;letter-spacing:.06em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.hide{display:none!important}
+/* paneles */
+.panel{position:relative;background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--line);padding:16px;
+clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px));box-shadow:inset 0 0 24px rgba(34,230,255,.05)}
+.panel.red{border-color:rgba(255,45,85,.6);box-shadow:inset 0 0 30px rgba(255,45,85,.12)}
+.tag{font:700 11px Orbitron;letter-spacing:.14em;color:var(--cy);margin-bottom:10px}
+.red .tag{color:var(--re)}
+.bar{height:10px;background:rgba(255,255,255,.07);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#0aa,var(--cy));box-shadow:0 0 12px var(--cy);transition:width .8s}
+.btn{background:rgba(34,230,255,.1);border:1px solid var(--cy);color:var(--cy);padding:10px 16px;font:700 13px Orbitron;letter-spacing:.1em;
+clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
+.btn:hover{background:rgba(34,230,255,.22)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.sm{padding:6px 10px;font-size:11px}
+/* app */
+#app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column}
+#screens{flex:1;overflow-y:auto;padding:16px 16px 96px;max-width:760px;width:100%;margin:0 auto}
+.scr{display:none;flex-direction:column;gap:14px}
+.scr.on{display:flex;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:flex;background:rgba(5,8,16,.94);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;padding:10px 4px 9px;color:var(--mu);font:700 11px Orbitron;letter-spacing:.08em;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button span{font-size:20px}
+nav button.on{color:var(--cy);text-shadow:0 0 10px var(--cy);box-shadow:inset 0 2px 0 var(--cy)}
+/* identidad */
+.id{display:flex;gap:14px;align-items:center}
+.av{width:72px;height:72px;flex:none;display:grid;place-items:center;font:900 30px Orbitron;color:var(--cy);
+background:linear-gradient(135deg,rgba(34,230,255,.2),rgba(163,104,255,.25));border:1px solid var(--cy);
+clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);box-shadow:0 0 20px var(--cy)}
+.rk{font:900 40px Orbitron;line-height:1;color:var(--go);text-shadow:0 0 16px rgba(255,200,87,.6)}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.res .panel{padding:12px 10px;text-align:center}
+.res b{display:block;font:900 22px Orbitron}
+.res small{color:var(--mu);font-size:13px}
+.xp{color:var(--cy)}.sp{color:var(--vi)}.nx{color:var(--go)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mu{color:var(--mu);font-size:14px}
+/* misiones */
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.tabs button{flex:none;background:none;border:1px solid var(--line);color:var(--mu);padding:7px 12px;font:700 11px Orbitron;letter-spacing:.08em}
+.tabs button.on{color:var(--bg);background:var(--cy);border-color:var(--cy)}
+.ms h3{font-size:15px;margin-bottom:4px}
+.ms .rw{display:flex;gap:12px;margin:8px 0;font:700 13px Orbitron}
+.st{font:700 10px Orbitron;letter-spacing:.1em;padding:3px 7px;border:1px solid currentColor}
+.st.disponible{color:var(--cy)}.st.pendiente{color:var(--go)}.st.completada{color:var(--ok)}.st.rechazada,.st.bloqueada{color:var(--re)}
+.st.bloqueada{color:var(--mu)}
+/* rangos */
+.rank{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--glass);border:1px solid var(--line);padding:14px;
+clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
+.rank .l{font:900 34px Orbitron;width:46px;text-align:center;color:var(--go)}
+.rank.lock{opacity:.45;filter:grayscale(.8);cursor:default}
+.rank.cur{border-color:var(--go);box-shadow:0 0 18px rgba(255,200,87,.25)}
+.det{border:1px solid var(--line);border-top:0;background:rgba(34,230,255,.04);padding:12px 14px;margin-top:-8px}
+.det li{margin-left:18px;font-size:15px}
+/* celebración + toast */
+#up{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;background:radial-gradient(circle,rgba(255,200,87,.25),rgba(5,8,16,.97) 70%);animation:in .5s}
+#up .big{font:900 120px Orbitron;color:var(--go);text-shadow:0 0 40px var(--go);animation:pop .8s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.2);opacity:0}to{transform:none;opacity:1}}
+#toast{position:fixed;top:12px;left:50%;transform:translate(-50%,-140%);z-index:30;background:var(--bg2);border:1px solid var(--cy);padding:10px 16px;font:700 13px Orbitron;transition:transform .3s;max-width:92%}
+#toast.on{transform:translate(-50%,0)}
+/* acceso */
+#auth{position:relative;z-index:1;height:100%;overflow-y:auto;display:grid;place-items:center;padding:20px}
+#auth .panel{width:100%;max-width:400px}
+#auth h1{font-size:26px;color:var(--cy);text-shadow:0 0 18px var(--cy);margin-bottom:4px}
+label{display:block;margin-top:12px;font:700 12px Orbitron;letter-spacing:.1em;color:var(--mu)}
+input{width:100%;margin-top:5px;background:rgba(0,0,0,.4);border:1px solid var(--line);color:var(--tx);padding:11px;font:500 17px Rajdhani}
+input:focus{outline:none;border-color:var(--cy)}
+.lk{background:none;border:0;color:var(--vi);text-decoration:underline;margin-top:12px;display:block}
+.err{color:var(--re);margin-top:10px;min-height:20px}
+.demo{border:1px dashed var(--vi);color:var(--vi);padding:8px;font-size:14px;margin-top:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-
 </head>
 <body>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<div class="shell">
-<header>
-  <div class="brand">NOAHLEX // HUNTER SYSTEM</div>
-  <div class="status"><i class="dot"></i>SYSTEM ONLINE</div>
-</header>
+<div id="toast" role="status"></div>
 
-<section class="hero">
-  <div class="eyebrow">[ PROGRAMA DE RECOMPENSAS ]</div>
-  <h1>Tu historia.<br><span>Tu progreso.</span></h1>
-  <p class="sub">Cada tatuaje, cada encargo y cada misión te acerca al siguiente rango.</p>
-</section>
-
-<section id="authPanel" class="panel">
-  <div class="panel-title">01 / IDENTIFICACIÓN DEL CAZADOR</div>
-  <p class="sub" id="authDescription">Crea tu ficha para entrar en el sistema.</p>
-
-  <div id="registerFields">
-    <label for="name">Nombre o alias</label>
-    <input id="name" maxlength="32" autocomplete="nickname" placeholder="¿Cómo te llamamos?">
-    <label for="insta">Instagram (opcional)</label>
-    <input id="insta" maxlength="40" placeholder="@tu_usuario">
-  </div>
-
-  <label for="email">Correo electrónico</label>
-  <input id="email" type="email" autocomplete="email" placeholder="tu@email.com">
-  <label for="password">Contraseña</label>
-  <input id="password" type="password" autocomplete="new-password" placeholder="Tu contraseña">
-
-  <button class="btn" id="authBtn">CREAR MI FICHA ↗</button>
-  <button class="switch hidden" id="forgotPasswordBtn">
-  ¿Has olvidado tu contraseña?
-  </button>
-  <button class="switch" id="switchAuth">¿Ya tienes una cuenta? Inicia sesión</button>
-  <p class="small">Tu ficha quedará vinculada a tu cuenta y podrás acceder desde otros dispositivos.</p>
-</section>
-
-<section id="resetPanel" class="panel hidden">
-  <div class="panel-title">RECUPERACIÓN // NUEVA CONTRASEÑA</div>
-
-  <p class="sub">Introduce tu nueva contraseña.</p>
-
-  <label for="newPassword">Nueva contraseña</label>
-  <input id="newPassword" type="password"
-    autocomplete="new-password"
-    placeholder="Mínimo 6 caracteres">
-
-  <button class="btn" id="savePasswordBtn">
-    GUARDAR CONTRASEÑA
-  </button>
-</section>
-  <section id="dashboard" class="hidden">
-  <div class="panel">
-    <div class="profile-head">
-      <div>
-        <div class="panel-title">02 / PERFIL ACTIVO</div>
-        <div class="hunter" id="profileName">Cazador</div>
-        <div class="muted" id="profileInsta"></div>
-      </div>
-      <div class="rank" id="rank">RANGO E</div>
-    </div>
-    <div class="xpnum" id="xpTotal">0 XP</div>
-    <div class="xpmeta" id="xpNext">0 / 500 XP para Rango D</div>
-    <div class="bar"><div class="fill" id="xpBar"></div></div>
-    <div class="stats">
-      <div class="stat"><b id="completedCount">0</b><span>MISIONES VALIDADAS</span></div>
-      <div class="stat"><b id="nextReward">500 XP</b><span>PRÓXIMO RANGO</span></div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <div class="panel-title">03 / MISIONES DISPONIBLES</div>
-    <div id="missions"><p class="small">Cargando misiones...</p></div>
-    <div class="notice">Las misiones se validan en el estudio. Cuando Noahlex confirme tu misión, recibirás la experiencia correspondiente.</div>
-  </div>
-
-  <div class="panel">
-    <div class="panel-title">04 / REGISTRO DE EXPERIENCIA</div>
-    <div id="history"><p class="small">Todavía no tienes misiones validadas.</p></div>
-  </div>
-  <button class="btn secondary" id="logoutBtn">CERRAR SESIÓN</button>
-</section>
-
-<section id="ranks" class="panel">
-  <div class="panel-title">ARCHIVO // RANGOS Y RECOMPENSAS</div>
-  <div class="history-item"><span>Rango E · Iniciado</span><span class="muted">0 XP</span></div>
-  <div class="history-item"><span>Rango D · Aprendiz</span><span class="muted">500 XP</span></div>
-  <div class="history-item"><span>Rango C · Aventurero</span><span class="muted">1.500 XP</span></div>
-  <div class="history-item"><span>Rango B · Guerrero</span><span class="muted">3.500 XP</span></div>
-  <div class="history-item"><span>Rango S · Leyenda</span><span class="muted">7.000 XP</span></div>
-  <p class="small">Las recompensas definitivas se anunciarán dentro del sistema.</p>
-</section>
-
-<footer>NOAHLEX TATTOO · EXPERIENCE PROTOCOL v0.2</footer>
+<!-- ACCESO -->
+<div id="auth" class="hide">
+ <div class="panel">
+  <div class="tag">SISTEMA EN LÍNEA</div>
+  <h1>NOAHLEX // HUNTER SYSTEM</h1>
+  <p class="mu" id="aSub"></p>
+  <form id="aForm">
+   <div id="fAlias"><label>Nombre de cazador<input id="iAlias" autocomplete="nickname" maxlength="24"></label></div>
+   <div id="fMail"><label>Correo<input id="iMail" type="email" autocomplete="email"></label></div>
+   <div id="fPass"><label>Contraseña<input id="iPass" type="password" autocomplete="current-password" minlength="6"></label></div>
+   <p class="err" id="aErr" role="alert"></p>
+   <button class="btn" id="aGo" style="width:100%;margin-top:6px"></button>
+  </form>
+  <button class="lk" id="lkA"></button>
+  <button class="lk" id="lkB"></button>
+  <div class="demo hide" id="demoNote">Modo demo: aún no hay base de datos conectada. Entra con cualquier correo y contraseña para ver el diseño.</div>
+ </div>
 </div>
 
-<nav class="nav">
-  <button class="active" data-go="home"><span>⌂</span>INICIO</button>
-  <button data-go="missions"><span>⚔</span>MISIONES</button>
-  <button data-go="ranks"><span>◈</span>RANGOS</button>
-  <button data-go="profile"><span>◎</span>PERFIL</button>
-</nav>
+<!-- APP -->
+<div id="app" class="hide">
+ <main id="screens">
+  <section class="scr on" id="s-home"></section>
+  <section class="scr" id="s-miss"></section>
+  <section class="scr" id="s-rank"></section>
+  <section class="scr" id="s-prof"></section>
+ </main>
+ <nav aria-label="Navegación principal">
+  <button data-go="home" class="on"><span>⌂</span>INICIO</button>
+  <button data-go="miss"><span>⚔</span>MISIONES</button>
+  <button data-go="rank"><span>◈</span>RANGOS</button>
+  <button data-go="prof"><span>◎</span>PERFIL</button>
+ </nav>
+</div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<div id="up" class="hide"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-/* CONFIGURACION DE SUPABASE */
-const SUPABASE_URL = 'https://kqqhgueddcppvhaaxaat.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable__1_RF4_kzxZ4xtwEJU-8SA_Fhg8hFca';
+/* ============ CONFIGURACIÓN ============
+   Pega aquí tu URL y tu clave "anon/public" de Supabase.
+   NUNCA pongas la clave "service_role" aquí. */
+const CFG = { URL: '', KEY: '' };
 
-const $ = id => document.getElementById(id);
-let db = null;
+/* ============ RANGOS (VALORES PROVISIONALES, por decidir contigo) ============ */
+const RANKS = [
+ {k:'E', n:'Iniciado',   xp:0,    ms:0,  perks:['Acceso al sistema','Misiones diarias']},
+ {k:'D', n:'Aprendiz',   xp:500,  ms:2,  perks:['Misiones semanales','Primer título']},
+ {k:'C', n:'Aventurero', xp:1500, ms:5,  perks:['Misiones secretas','Catálogo ampliado']},
+ {k:'B', n:'Guerrero',   xp:3500, ms:9,  perks:['Eventos especiales','Recompensas de rango B']},
+ {k:'A', n:'Élite',      xp:5000, ms:14, perks:['Ediciones limitadas','Prioridad de agenda']},
+ {k:'S', n:'Leyenda',    xp:7000, ms:20, perks:['Rango máximo','Beneficios exclusivos']}
+];
+const CATS = ['Diarias','Semanales','Secretas','Eventos','Logros','Comunidad'];
+const ST = {disponible:'DISPONIBLE',curso:'EN PROGRESO',pendiente:'PENDIENTE',completada:'COMPLETADA',rechazada:'RECHAZADA',bloqueada:'BLOQUEADA'};
 
-try {
-  if (!window.supabase?.createClient) {
-    throw new Error('No se ha cargado Supabase');
-  }
+const DEMO = !CFG.URL;
+let sb = null;
+if (!DEMO) sb = supabase.createClient(CFG.URL, CFG.KEY);
 
-  db = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_PUBLISHABLE_KEY
-  );
-} catch (error) {
-  console.error('Error de conexión:', error);
-  setTimeout(() => toast('Error de conexión con Supabase. Revisa la consola.'), 500);
-};
+const S = { alias:'Cazador', xp:0, sp:0, noix:0, missions:[], log:[], cat:0, open:null };
+if (DEMO) S.missions = [
+ {id:1,cat:0,name:'Primer contacto',desc:'Responde la encuesta de bienvenida.',xp:50,sp:0,noix:0,state:'disponible'},
+ {id:2,cat:0,name:'Señal en las sombras',desc:'Comparte una publicación en tus historias.',xp:30,sp:1,noix:0,state:'disponible'},
+ {id:3,cat:1,name:'Cazador activo',desc:'Interactúa con 3 publicaciones esta semana.',xp:120,sp:2,noix:0,state:'disponible'},
+ {id:4,cat:2,name:'???',desc:'Una misión oculta. Descúbrela.',xp:200,sp:3,noix:0,state:'bloqueada'},
+ {id:5,cat:3,name:'Noche de Halloween',desc:'Evento de tiempo limitado.',xp:300,sp:2,noix:0,state:'disponible'},
+ {id:6,cat:4,name:'Marcado',desc:'Hazte tu primer tatuaje en el estudio.',xp:500,sp:0,noix:20,state:'disponible'},
+ {id:7,cat:5,name:'Clan de sombras',desc:'Trae a un amigo que acabe tatuándose.',xp:400,sp:5,noix:0,state:'disponible'}
+];
 
-let isRegister = true;
-let currentUser = null;
+/* ============ UTILIDADES ============ */
+const $ = s => document.querySelector(s);
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const done = () => S.missions.filter(m => m.state === 'completada').length;
+const rankIdx = () => { let r = 0; RANKS.forEach((x,i) => { if (S.xp >= x.xp && done() >= x.ms) r = i; }); return r; };
+const level = () => Math.floor(S.xp / 250) + 1;
+function toast(t){ const e=$('#toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('on'),2600); }
 
-function toast(message) {
-  $('toast').textContent = message;
-  $('toast').style.display = 'block';
-  clearTimeout(window.toastTimer);
-  window.toastTimer = setTimeout(() => $('toast').style.display = 'none', 3500);
+/* ============ RENDER ============ */
+function render(){
+ const ri = rankIdx(), cur = RANKS[ri], nxt = RANKS[ri+1];
+ const pct = nxt ? Math.min(100, Math.max(0,(S.xp-cur.xp)/(nxt.xp-cur.xp)*100)) : 100;
+ const resHTML = `<div class="res">
+  <div class="panel"><b class="xp">${S.xp}</b><small>XP</small></div>
+  <div class="panel"><b class="sp">${S.sp}</b><small>PUNTOS HAB.</small></div>
+  <div class="panel"><b class="nx">${S.noix}</b><small>NOIX</small></div></div>`;
+ const mCard = m => `<div class="panel ms ${m.cat===3?'red':''}">
+  <div class="row"><h3>${esc(m.name)}</h3><span class="st ${m.state==='curso'?'disponible':m.state}">${ST[m.state]}</span></div>
+  <p class="mu">${esc(m.desc)}</p>
+  <div class="rw">${m.xp?`<span class="xp">+${m.xp} XP</span>`:''}${m.sp?`<span class="sp">+${m.sp} PH</span>`:''}${m.noix?`<span class="nx">+${m.noix} NOIX</span>`:''}</div>
+  <button class="btn sm" data-ask="${m.id}" ${m.state==='disponible'?'':'disabled'}>${m.state==='pendiente'?'EN REVISIÓN':m.state==='completada'?'HECHA':m.state==='bloqueada'?'BLOQUEADA':'SOLICITAR'}</button></div>`;
+ const feat = S.missions.filter(m=>m.state==='disponible').slice(0,2);
+ const ev = S.missions.find(m=>m.cat===3 && m.state==='disponible');
+
+ $('#s-home').innerHTML = `
+  <div class="panel"><div class="tag">CENTRO DE OPERACIONES</div>
+   <div class="id"><div class="av">${esc(S.alias[0]||'C').toUpperCase()}</div>
+    <div style="flex:1"><div class="mu">Bienvenido de nuevo</div><h2 style="font-size:20px">${esc(S.alias)}</h2>
+    <div class="mu">Nivel ${level()} · ${esc(cur.n)}</div></div><div class="rk">${cur.k}</div></div>
+   <div class="row" style="margin-top:14px"><span class="mu">${nxt?`Hacia el rango ${nxt.k}`:'Rango máximo'}</span><span class="xp orb" style="font-size:12px">${S.xp}${nxt?' / '+nxt.xp:''} XP</span></div>
+   <div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>
+  ${resHTML}
+  ${ev?`<div class="panel red"><div class="tag">ALERTA · EVENTO ACTIVO</div><h3 style="font-size:16px">${esc(ev.name)}</h3><p class="mu">${esc(ev.desc)}</p></div>`:''}
+  <div class="tag" style="margin:4px 0 -4px">MISIONES DESTACADAS</div>
+  ${feat.length?feat.map(mCard).join(''):'<div class="panel mu">No hay misiones disponibles ahora mismo. Vuelve pronto.</div>'}
+  <div class="panel"><div class="tag">ÚLTIMA ACTIVIDAD</div>${S.log.length?S.log.slice(0,3).map(l=>`<div class="row mu"><span>${esc(l.t)}</span><span>${esc(l.d)}</span></div>`).join(''):'<span class="mu">Todavía no hay actividad. Completa tu primera misión.</span>'}</div>`;
+
+ $('#s-miss').innerHTML = `
+  <div class="tabs" role="tablist">${CATS.map((c,i)=>`<button role="tab" class="${i===S.cat?'on':''}" data-cat="${i}">${c.toUpperCase()}</button>`).join('')}</div>
+  ${S.missions.filter(m=>m.cat===S.cat).map(mCard).join('') || '<div class="panel mu">No hay misiones en esta categoría todavía.</div>'}`;
+
+ $('#s-rank').innerHTML = `<div class="tag">PROGRESIÓN DE RANGOS</div>` + RANKS.map((r,i)=>{
+  const un = i<=ri;
+  return `<button class="rank ${un?'':'lock'} ${i===ri?'cur':''}" ${un?`data-rk="${i}"`:'disabled'}>
+   <div class="l">${un?r.k:'🔒'}</div><div style="flex:1"><h3 style="font-size:15px">Rango ${r.k} · ${r.n}</h3>
+   <div class="mu">${r.xp} XP · ${r.ms} misiones</div></div><span class="mu">${i===ri?'ACTUAL':''}</span></button>
+   ${S.open===i&&un?`<div class="det"><div class="mu">Requisitos (provisionales)</div><ul><li>${r.xp} XP acumulada</li><li>${r.ms} misiones completadas</li></ul>
+   <div class="mu" style="margin-top:8px">Beneficios</div><ul>${r.perks.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>`:''}`;
+ }).join('') + `<p class="mu">Los requisitos definitivos están por decidir.</p>`;
+
+ $('#s-prof').innerHTML = `
+  <div class="panel"><div class="tag">FICHA DEL CAZADOR</div>
+   <div class="id"><div class="av">${esc(S.alias[0]||'C').toUpperCase()}</div><div style="flex:1"><h2 style="font-size:20px">${esc(S.alias)}</h2>
+   <div class="mu">Rango ${cur.k} · Nivel ${level()}</div></div></div></div>
+  ${resHTML}
+  <div class="panel"><div class="tag">ESTADÍSTICAS</div>
+   <div class="row"><span>Misiones completadas</span><b>${done()}</b></div>
+   <div class="row"><span>XP total</span><b class="xp">${S.xp}</b></div></div>
+  <div class="panel"><div class="tag">HISTORIAL</div>${S.log.length?S.log.map(l=>`<div class="row mu"><span>${esc(l.t)}</span><span>${esc(l.d)}</span></div>`).join(''):'<span class="mu">Sin movimientos todavía.</span>'}</div>
+  ${DEMO?'<button class="btn" id="demoXp">DEMO: +250 XP</button>':''}
+  <button class="btn" id="out" style="border-color:var(--re);color:var(--re)">CERRAR SESIÓN</button>`;
 }
 
-function setAuthMode(register) {
-  isRegister = register;
-
-  $('registerFields').classList.toggle('hidden', !register);
-  $('forgotPasswordBtn').classList.toggle('hidden', register);
-
-  $('authDescription').textContent = register
-    ? 'Crea tu ficha para entrar en el sistema.'
-    : 'Introduce tus credenciales para continuar.';
-
-  $('authBtn').textContent = register
-    ? 'CREAR MI FICHA ↗'
-    : 'INICIAR SESIÓN ↗';
-
-  $('switchAuth').textContent = register
-    ? '¿Ya tienes una cuenta? Inicia sesión'
-    : '¿Todavía no tienes cuenta? Regístrate';
-
-  $('password').autocomplete = register
-    ? 'new-password'
-    : 'current-password';
-  }
-
-function rankFor(xp) {
-  if (xp >= 7000) return ['S','Leyenda',7000];
-  if (xp >= 3500) return ['B','Guerrero',3500];
-  if (xp >= 1500) return ['C','Aventurero',1500];
-  if (xp >= 500) return ['D','Aprendiz',500];
-  return ['E','Iniciado',0];
+function celebrate(r){
+ const u=$('#up'); u.innerHTML=`<div><div class="tag">ASCENSO DE RANGO</div><div class="big">${r.k}</div><h2 style="color:var(--go)">${esc(r.n)}</h2><p class="mu" style="margin:10px 0 20px">Has desbloqueado nuevos beneficios.</p><button class="btn" id="upOk">CONTINUAR</button></div>`;
+ u.classList.remove('hide'); $('#upOk').focus();
+}
+function gain(xp,sp,noix,why){
+ const before = rankIdx();
+ S.xp+=xp; S.sp+=sp; S.noix+=noix;
+ S.log.unshift({t:why, d:'+'+[xp&&xp+' XP',sp&&sp+' PH',noix&&noix+' NOIX'].filter(Boolean).join(' ')});
+ render(); toast('+'+xp+' XP');
+ if (rankIdx()>before) celebrate(RANKS[rankIdx()]);
 }
 
-function nextRank(xp) {
-  return [{n:'D',v:500},{n:'C',v:1500},{n:'B',v:3500},{n:'S',v:7000}].find(r => xp < r.v) || null;
-}
-
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, c => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  })[c]);
-}
-
-async function loadDashboard() {
-  if (!currentUser) return;
-
-  $('authPanel').classList.add('hidden');
-  $('dashboard').classList.remove('hidden');
-
-  const [p,m,c] = await Promise.all([
-    db.from('profiles').select('username,instagram,xp').eq('id',currentUser.id).single(),
-    db.from('missions').select('id,title,description,xp_reward').eq('active',true).order('id'),
-    db.from('completed_missions').select('mission_id,completed_at').eq('user_id',currentUser.id).order('completed_at',{ascending:false})
-  ]);
-
-  if (p.error || m.error || c.error) {
-    toast('Error al cargar los datos. ' + (p.error || m.error || c.error).message);
-    return;
-  }
-
-  const profile = p.data;
-  const missions = m.data || [];
-  const completed = c.data || [];
-  const xp = Number(profile.xp) || 0;
-
-  const [code,label] = rankFor(xp);
-  $('profileName').textContent = profile.username || 'Cazador';
-  $('profileInsta').textContent = profile.instagram || currentUser.email || '';
-  $('rank').textContent = 'RANGO ' + code + ' · ' + label.toUpperCase();
-  $('xpTotal').textContent = xp.toLocaleString('es-ES') + ' XP';
-
-  const next = nextRank(xp);
-  const base = next ? ({D:0,C:500,B:1500,S:3500}[next.n]) : 7000;
-
-  $('xpNext').textContent = next
-    ? (xp-base).toLocaleString('es-ES') + ' / ' + (next.v-base).toLocaleString('es-ES') + ' XP hacia Rango ' + next.n
-    : 'RANGO MÁXIMO ALCANZADO';
-
-  $('xpBar').style.width = next
-    ? Math.max(0,Math.min(100,(xp-base)/(next.v-base)*100)) + '%'
-    : '100%';
-
-  $('completedCount').textContent = completed.length;
-  $('nextReward').textContent = next ? next.v.toLocaleString('es-ES') + ' XP' : 'MAX';
-
-  const completedIds = new Set(completed.map(x => String(x.mission_id)));
-
-  $('missions').innerHTML = missions.length ? missions.map(mission => {
-    const done = completedIds.has(String(mission.id));
-    return `<div class="mission">
-      <div class="mission-icon">✦</div>
-      <div class="mission-info"><b>${escapeHtml(mission.title)}</b><small>${escapeHtml(mission.description || '')}</small></div>
-      <div class="xp-tag">${done ? 'VALIDADA' : '+' + mission.xp_reward + ' XP'}</div>
-    </div>`;
-  }).join('') : '<p class="small">No hay misiones disponibles actualmente.</p>';
-
-  $('history').innerHTML = completed.length ? completed.map(item => {
-    const mission = missions.find(x => String(x.id) === String(item.mission_id));
-    const date = new Date(item.completed_at).toLocaleDateString('es-ES');
-    return `<div class="history-item">
-      <span>${escapeHtml(mission?.title || 'Misión completada')}<br><small class="muted">${date}</small></span>
-      <span class="positive">VALIDADA</span>
-    </div>`;
-  }).join('') : '<p class="small">Todavía no tienes misiones validadas.</p>';
-}
-
-async function handleAuth() {
-  const email = $('email').value.trim();
-  const password = $('password').value;
-
-  if (!email || !password) {
-    toast('Introduce tu correo y contraseña.');
-    return;
-  }
-  if (password.length < 6) {
-    toast('La contraseña debe tener al menos 6 caracteres.');
-    return;
-  }
-
-  $('authBtn').disabled = true;
-  $('authBtn').textContent = 'CONECTANDO...';
-
-  try {
-    if (isRegister) {
-      const username = $('name').value.trim();
-      const instagram = $('insta').value.trim();
-
-      if (username.length < 2) {
-        toast('Introduce un alias de al menos 2 caracteres.');
-        return;
-      }
-
-      const {data,error} = await db.auth.signUp({
-        email,
-        password,
-        options:{data:{username,instagram}}
-      });
-
-      if (error) throw error;
-
-      if (data.session) {
-        currentUser = data.user;
-        await loadDashboard();
-        toast('Ficha creada. Bienvenido al sistema.');
-      } else {
-        toast('Cuenta creada. Revisa tu correo para confirmar el registro.');
-      }
-    } else {
-      const {data,error} = await db.auth.signInWithPassword({email,password});
-      if (error) throw error;
-      currentUser = data.user;
-      await loadDashboard();
-      toast('Acceso autorizado.');
-    }
-  } catch (error) {
-    toast(error.message || 'No se pudo completar la operación.');
-  } finally {
-    $('authBtn').disabled = false;
-    $('authBtn').textContent = isRegister ? 'CREAR MI FICHA ↗' : 'INICIAR SESIÓN ↗';
-  }
-}
-
-$('authBtn').addEventListener('click',handleAuth);
-  // RECUPERAR CONTRASEÑA
-$('forgotPasswordBtn').addEventListener('click', async () => {
-  const email = $('email').value.trim();
-
-  if (!email) {
-    toast('Introduce primero tu correo electrónico.');
-    return;
-  }
-
-  const {error} = await db.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin + window.location.pathname
-  });
-
-  if (error) {
-    toast(error.message);
-    return;
-  }
-
-  toast('Correo de recuperación enviado. Revisa tu bandeja de entrada.');
+/* ============ EVENTOS ============ */
+document.addEventListener('click', e => {
+ const t = e.target.closest('button'); if(!t) return;
+ if (t.dataset.go){ document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on')); $('#s-'+t.dataset.go).classList.add('on');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b===t)); $('#screens').scrollTop=0; }
+ if (t.dataset.cat){ S.cat=+t.dataset.cat; render(); }
+ if (t.dataset.rk){ S.open = S.open===+t.dataset.rk ? null : +t.dataset.rk; render(); }
+ if (t.dataset.ask){
+  const m = S.missions.find(x=>x.id==t.dataset.ask);
+  if (!DEMO){ toast('Las solicitudes se activarán al conectar la base de datos'); return; }
+  m.state='pendiente'; render(); toast('Solicitud enviada. Pendiente de validación.');
+  setTimeout(()=>{ m.state='completada'; gain(m.xp,m.sp,m.noix,m.name); }, 1500); /* demo: validación simulada */
+ }
+ if (t.id==='demoXp') gain(250,0,0,'Bonus demo');
+ if (t.id==='upOk') $('#up').classList.add('hide');
+ if (t.id==='out') logout();
 });
 
-// DETECTAR ENLACE DE RECUPERACIÓN
-db.auth.onAuthStateChange((event, session) => {
-  if (event === 'PASSWORD_RECOVERY') {
-    $('authPanel').classList.add('hidden');
-    $('dashboard').classList.add('hidden');
-    $('resetPanel').classList.remove('hidden');
-  }
+/* ============ ACCESO ============ */
+let mode='login';
+function setMode(m){
+ mode=m; $('#aErr').textContent='';
+ const t={login:['Entra en tu ficha de cazador.','ENTRAR','Crear una ficha nueva','He olvidado mi contraseña'],
+  reg:['Crea tu ficha para entrar en el sistema.','CREAR MI FICHA','Ya tengo ficha: iniciar sesión','He olvidado mi contraseña'],
+  rec:['Te enviaremos un enlace para elegir otra contraseña.','ENVIAR ENLACE','Volver a iniciar sesión',''],
+  new:['Elige tu nueva contraseña.','GUARDAR CONTRASEÑA','','']}[m];
+ $('#aSub').textContent=t[0]; $('#aGo').textContent=t[1];
+ const a=$('#lkA'), b=$('#lkB'); a.textContent=t[2]; b.textContent=t[3]; a.classList.toggle('hide',!t[2]); b.classList.toggle('hide',!t[3]);
+ a.onclick=()=>setMode(m==='login'?'reg':'login'); b.onclick=()=>setMode('rec');
+ $('#fAlias').classList.toggle('hide',m!=='reg'); $('#fMail').classList.toggle('hide',m==='new'); $('#fPass').classList.toggle('hide',m==='rec');
+ $('#iPass').autocomplete = m==='login'?'current-password':'new-password';
+}
+$('#aForm').addEventListener('submit', async e => {
+ e.preventDefault(); const err=$('#aErr'); err.textContent='';
+ const mail=$('#iMail').value.trim(), pass=$('#iPass').value, alias=$('#iAlias').value.trim();
+ if (mode==='reg' && alias.length<3){ err.textContent='El nombre de cazador necesita al menos 3 caracteres.'; return; }
+ if (mode!=='rec' && pass.length<6){ err.textContent='La contraseña necesita al menos 6 caracteres.'; return; }
+ if (DEMO){ S.alias = alias || (mail.split('@')[0]||'Cazador'); enter(); return; }
+ $('#aGo').disabled=true;
+ try{
+  let r;
+  if (mode==='login') r = await sb.auth.signInWithPassword({email:mail,password:pass});
+  else if (mode==='reg'){ r = await sb.auth.signUp({email:mail,password:pass,options:{data:{alias}}});
+   if(!r.error && !r.data.session){ err.style.color='var(--ok)'; err.textContent='Ficha creada. Revisa tu correo para confirmarla.'; } }
+  else if (mode==='rec'){ r = await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.href.split('#')[0]});
+   if(!r.error){ err.style.color='var(--ok)'; err.textContent='Enlace enviado. Revisa tu correo.'; } }
+  else { r = await sb.auth.updateUser({password:pass}); if(!r.error){ toast('Contraseña actualizada'); } }
+  if (r.error){ err.style.color='var(--re)'; err.textContent='No se pudo completar: '+r.error.message; }
+ }catch(x){ err.style.color='var(--re)'; err.textContent='Error de conexión. Inténtalo de nuevo.'; }
+ $('#aGo').disabled=false;
 });
 
-// GUARDAR NUEVA CONTRASEÑA
-$('savePasswordBtn').addEventListener('click', async () => {
-  const password = $('newPassword').value;
+async function loadRemote(user){
+ S.alias = (user.user_metadata && user.user_metadata.alias) || user.email.split('@')[0];
+ /* ⚠ Nombres de tablas/columnas PROVISIONALES: se ajustarán a tu esquema real de Supabase */
+ try{
+  const p = await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+  if (p.data){ S.alias=p.data.alias||p.data.username||S.alias; S.xp=p.data.xp||0; S.sp=p.data.skill_points||0; S.noix=p.data.noix||0; }
+  const m = await sb.from('missions').select('*');
+  if (m.data) S.missions = m.data.map(x=>({id:x.id,cat:x.category_index||0,name:x.title||x.name||'Misión',desc:x.description||'',xp:x.xp||0,sp:x.skill_points||0,noix:x.noix||0,state:'disponible'}));
+ }catch(x){ toast('No se pudieron leer los datos'); }
+}
+function enter(){ $('#auth').classList.add('hide'); $('#app').classList.remove('hide'); render(); }
+async function logout(){ if(sb) await sb.auth.signOut(); location.reload(); }
 
-  if (password.length < 6) {
-    toast('La contraseña debe tener al menos 6 caracteres.');
-    return;
-  }
-
-  const {error} = await db.auth.updateUser({
-    password: password
-  });
-
-  if (error) {
-    toast(error.message);
-    return;
-  }
-
-  $('resetPanel').classList.add('hidden');
-  $('newPassword').value = '';
-  currentUser = (await db.auth.getUser()).data.user;
-
-  await loadDashboard();
-  toast('Contraseña actualizada correctamente.');
-});
-$('switchAuth').addEventListener('click',() => setAuthMode(!isRegister));
-
-$('logoutBtn').addEventListener('click',async () => {
-  const {error} = await db.auth.signOut();
-  if (error) {
-    toast('No se pudo cerrar sesión.');
-    return;
-  }
-  currentUser = null;
-  $('dashboard').classList.add('hidden');
-  $('authPanel').classList.remove('hidden');
-  $('email').value = '';
-  $('password').value = '';
-  setAuthMode(false);
-  toast('Sesión cerrada.');
-});
-
-document.querySelectorAll('.nav button').forEach(button => {
-  button.addEventListener('click',() => {
-    document.querySelectorAll('.nav button').forEach(x => x.classList.toggle('active',x === button));
-    const target = button.dataset.go;
-    if (target === 'home') window.scrollTo({top:0,behavior:'smooth'});
-    if (target === 'missions') (currentUser ? $('missions') : $('authPanel')).scrollIntoView({behavior:'smooth',block:'center'});
-    if (target === 'ranks') $('ranks').scrollIntoView({behavior:'smooth',block:'center'});
-    if (target === 'profile') (currentUser ? $('dashboard') : $('authPanel')).scrollIntoView({behavior:'smooth',block:'start'});
-  });
-});
-
-(async function init() {
-  const {data,error} = await db.auth.getSession();
-  if (error) {
-    toast('No se pudo comprobar la sesión.');
-    return;
-  }
-  currentUser = data.session?.user || null;
-  if (currentUser) await loadDashboard();
+/* ============ ARRANQUE ============ */
+(async function init(){
+ setMode('login');
+ if (DEMO){ $('#demoNote').classList.remove('hide'); $('#auth').classList.remove('hide'); return; }
+ sb.auth.onAuthStateChange((ev)=>{ if(ev==='PASSWORD_RECOVERY'){ $('#app').classList.add('hide'); $('#auth').classList.remove('hide'); setMode('new'); } });
+ const {data} = await sb.auth.getSession();
+ if (data.session && mode!=='new'){ await loadRemote(data.session.user); enter(); }
+ else $('#auth').classList.remove('hide');
 })();
 </script>
 </body>
