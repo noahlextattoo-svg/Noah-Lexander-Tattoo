@@ -291,7 +291,14 @@ $('#aForm').addEventListener('submit', async e => {
  $('#aGo').disabled=true;
  try{
   let r;
-  if (mode==='login') r = await sb.auth.signInWithPassword({email:mail,password:pass});
+  if (mode==='login'){
+  r = await sb.auth.signInWithPassword({email:mail,password:pass});
+
+  if (!r.error && r.data.session){
+    await loadRemote(r.data.session.user);
+    enter();
+  }
+}
   else if (mode==='reg'){ r = await sb.auth.signUp({email:mail,password:pass,options:{data:{alias}}});
    if(!r.error && !r.data.session){ err.style.color='var(--ok)'; err.textContent='Ficha creada. Revisa tu correo para confirmarla.'; } }
   else if (mode==='rec'){ r = await sb.auth.resetPasswordForEmail(mail,{redirectTo:location.href.split('#')[0]});
