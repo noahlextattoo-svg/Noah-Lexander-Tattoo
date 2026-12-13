@@ -328,14 +328,45 @@ function enter(){ $('#auth').classList.add('hide'); $('#app').classList.remove('
 async function logout(){ if(sb) await sb.auth.signOut(); location.reload(); }
 
 /* ============ ARRANQUE ============ */
+
 (async function init(){
- setMode('login');
- if (DEMO){ $('#demoNote').classList.remove('hide'); $('#auth').classList.remove('hide'); return; }
- sb.auth.onAuthStateChange((ev)=>{ if(ev==='PASSWORD_RECOVERY'){ $('#app').classList.add('hide'); $('#auth').classList.remove('hide'); setMode('new'); } });
- const {data} = await sb.auth.getSession();
- if (data.session && mode!=='new'){ await loadRemote(data.session.user); enter(); }
- else $('#auth').classList.remove('hide');
+  $('#app').classList.add('hide');
+  $('#auth').classList.remove('hide');
+  setMode('login');
+
+  if (DEMO){
+    $('#demoNote').classList.remove('hide');
+    return;
+  }
+
+  sb.auth.onAuthStateChange((ev, session)=>{
+    if(ev === 'PASSWORD_RECOVERY'){
+      $('#app').classList.add('hide');
+      $('#auth').classList.remove('hide');
+      setMode('new');
+      return;
+    }
+
+    if(ev === 'SIGNED_OUT' || !session){
+      $('#app').classList.add('hide');
+      $('#auth').classList.remove('hide');
+      setMode('login');
+    }
+  });
+
+  const {data, error} = await sb.auth.getSession();
+
+  if(error || !data.session){
+    $('#app').classList.add('hide');
+    $('#auth').classList.remove('hide');
+    setMode('login');
+    return;
+  }
+
+  await loadRemote(data.session.user);
+  enter();
 })();
+
 </script>
 </body>
 </html>
