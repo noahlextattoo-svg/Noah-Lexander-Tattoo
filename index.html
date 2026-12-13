@@ -160,7 +160,21 @@ const SUPABASE_URL = 'https://kqqhgueddcppvhaaxaat.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable__1_RF4_kzxZ4xtwEJU-8SA_Fhg8hFca';
 
 const $ = id => document.getElementById(id);
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+let db = null;
+
+try {
+  if (!window.supabase?.createClient) {
+    throw new Error('No se ha cargado Supabase');
+  }
+
+  db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+  );
+} catch (error) {
+  console.error('Error de conexión:', error);
+  setTimeout(() => toast('Error de conexión con Supabase. Revisa la consola.'), 500);
+};
 
 let isRegister = true;
 let currentUser = null;
