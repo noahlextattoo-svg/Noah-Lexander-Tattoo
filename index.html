@@ -138,7 +138,7 @@ input:focus{outline:none;border-color:var(--cy)}
 /* ============ CONFIGURACIÓN ============
    Pega aquí tu URL y tu clave "anon/public" de Supabase.
    NUNCA pongas la clave "service_role" aquí. */
-const CFG = { URL: '', KEY: '' };
+const CFG = { URL: 'https://kqqhgueddcppvhaaxaat.supabase.co', KEY: 'sb_publishable__1_RF4_kzxZ4xtwEJU-8SA_Fhg8hFca' };
 
 /* ============ RANGOS (VALORES PROVISIONALES, por decidir contigo) ============ */
 const RANKS = [
@@ -251,7 +251,15 @@ document.addEventListener('click', e => {
  if (t.dataset.rk){ S.open = S.open===+t.dataset.rk ? null : +t.dataset.rk; render(); }
  if (t.dataset.ask){
   const m = S.missions.find(x=>x.id==t.dataset.ask);
-  if (!DEMO){ toast('Las solicitudes se activarán al conectar la base de datos'); return; }
+  if (!DEMO){
+   const proof = prompt('Pega aquí tu prueba (enlace, @usuario o nota). Puedes dejarlo vacío:') || null;
+   sb.rpc('request_mission',{p_mission:m.id,p_proof:proof}).then(async r=>{
+    if (r.error){ toast(r.error.message); return; }
+    toast('Solicitud enviada. Pendiente de validación.');
+    const u=(await sb.auth.getUser()).data.user; await loadRemote(u); render();
+   });
+   return;
+  }
   m.state='pendiente'; render(); toast('Solicitud enviada. Pendiente de validación.');
   setTimeout(()=>{ m.state='completada'; gain(m.xp,m.sp,m.noix,m.name); }, 1500); /* demo: validación simulada */
  }
@@ -294,14 +302,26 @@ $('#aForm').addEventListener('submit', async e => {
  $('#aGo').disabled=false;
 });
 
+const CATKEYS=['diaria','semanal','secreta','evento','logro','comunidad'];
 async function loadRemote(user){
  S.alias = (user.user_metadata && user.user_metadata.alias) || user.email.split('@')[0];
- /* ⚠ Nombres de tablas/columnas PROVISIONALES: se ajustarán a tu esquema real de Supabase */
  try{
   const p = await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
-  if (p.data){ S.alias=p.data.alias||p.data.username||S.alias; S.xp=p.data.xp||0; S.sp=p.data.skill_points||0; S.noix=p.data.noix||0; }
-  const m = await sb.from('missions').select('*');
-  if (m.data) S.missions = m.data.map(x=>({id:x.id,cat:x.category_index||0,name:x.title||x.name||'Misión',desc:x.description||'',xp:x.xp||0,sp:x.skill_points||0,noix:x.noix||0,state:'disponible'}));
+  if (p.data){ S.alias=p.data.username||S.alias; S.xp=p.data.xp||0; S.sp=p.data.skill_points||0; S.noix=p.data.noix||0; }
+  const [m,rq,lg] = await Promise.all([
+   sb.from('missions').select('*').eq('active',true).order('id'),
+   sb.from('mission_requests').select('mission_id,status').eq('user_id',user.id),
+   sb.from('ledger').select('resource,amount,reason,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(20)
+  ]);
+  const reqs = rq.data||[];
+  S.missions = (m.data||[]).map(x=>{
+   const mine = reqs.filter(r=>r.mission_id===x.id);
+   const ok = mine.filter(r=>r.status==='approved').length, pend = mine.some(r=>r.status==='pending');
+   return {id:x.id,cat:Math.max(0,CATKEYS.indexOf(x.category)),name:x.title||'Misión',desc:x.description||'',
+    xp:x.xp_reward||0,sp:x.skill_points||0,noix:x.noix||0,
+    state: ok>=(x.max_per_user||1)?'completada':pend?'pendiente':'disponible'};
+  });
+  S.log = (lg.data||[]).map(l=>({t:l.reason, d:(l.amount>0?'+':'')+l.amount+' '+({xp:'XP',skill_points:'PH',noix:'NOIX'}[l.resource]||'')}));
  }catch(x){ toast('No se pudieron leer los datos'); }
 }
 function enter(){ $('#auth').classList.add('hide'); $('#app').classList.remove('hide'); render(); }
