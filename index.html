@@ -370,8 +370,8 @@ async function loadRemote(user){
 function enter(){ $('#auth').classList.add('hide'); $('#app').classList.remove('hide'); render(); }
 async function logout(){ if(sb) await sb.auth.signOut(); location.reload(); }
 
-/* ============ ARRANQUE ============ */
 
+/* ============ ARRANQUE ============ */
 
 (async function init(){
   $('#app').classList.add('hide');
@@ -383,19 +383,14 @@ async function logout(){ if(sb) await sb.auth.signOut(); location.reload(); }
     return;
   }
 
-  sb.auth.onAuthStateChange((ev, session)=>{
+  sb.auth.onAuthStateChange((ev)=>{
     if(ev === 'PASSWORD_RECOVERY'){
       $('#app').classList.add('hide');
       $('#auth').classList.remove('hide');
       setMode('new');
-      return;
     }
 
-    if(ev === 'SIGNED_IN' && session){
-  setTimeout(async ()=>{
-   
-
-    if(ev === 'SIGNED_OUT' || !session){
+    if(ev === 'SIGNED_OUT'){
       $('#app').classList.add('hide');
       $('#auth').classList.remove('hide');
       setMode('login');
@@ -413,8 +408,8 @@ async function logout(){ if(sb) await sb.auth.signOut(); location.reload(); }
 
   await loadRemote(data.session.user);
   enter();
-})();
 
+})();
 
 </script>
 </body>
