@@ -261,4 +261,57 @@ function renderAdmin() {
           <div class="adm-row">
             <div>
               <div><strong>${esc(m.name)}</strong> <span class="st disponible">${esc(CATS[m.cat] || '')}</span></div>
-              <div class="mu">+${esc(m.xp)} XP · +${esc(m.sp)} PH
+              <div class="mu">+${esc(m.xp)} XP · +${esc(m.sp)} PH · +${esc(m.noix)} NOIX</div>
+            </div>
+            <div class="adm-acts">
+              <button class="btn sm" data-m-edit="${esc(m.id)}">EDITAR</button>
+              <button class="btn sm bad" data-m-del="${esc(m.id)}">BORRAR</button>
+            </div>
+          </div>
+        `).join('') : '<div class="mu">No hay misiones creadas.</div>'}
+      </div>`;
+  }
+
+  if (S.adminTab === 'extras') {
+    body = `
+      <div class="panel">
+        <div class="tag">REGLAS, PREMIOS Y JUEGOS (UNA LÍNEA POR ELEMENTO)</div>
+        <form id="extrasForm">
+          <label>Reglas
+            <textarea id="exRules" rows="4" style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px;font:500 15px Rajdhani">${esc((S.extras?.rules || []).join('\n'))}</textarea>
+          </label>
+          <label>Premios
+            <textarea id="exPrizes" rows="4" style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px;font:500 15px Rajdhani">${esc((S.extras?.prizes || []).join('\n'))}</textarea>
+          </label>
+          <label>Juegos / Eventos
+            <textarea id="exGames" rows="4" style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px;font:500 15px Rajdhani">${esc((S.extras?.games || []).join('\n'))}</textarea>
+          </label>
+          <button class="btn sm ok" type="submit" style="margin-top:14px">GUARDAR CONTENIDO</button>
+        </form>
+      </div>`;
+  }
+
+  el.innerHTML = `
+    <div class="panel">
+      <div class="tabs">${tabs}</div>
+    </div>
+    ${body}`;
+}
+
+function celebrate(r) {
+  const u = $('#up');
+  u.innerHTML = `<div><div class="tag">ASCENSO DE RANGO</div><div class="big">${r.k}</div><h2 style="color:var(--go)">${esc(r.n)}</h2><p class="mu" style="margin:10px 0 20px">Has desbloqueado nuevos beneficios.</p><button class="btn" id="upOk">CONTINUAR</button></div>`;
+  u.classList.remove('hide');
+  $('#upOk').focus();
+}
+
+function gain(xp, sp, noix, why) {
+  const before = rankIdx();
+  S.xp += xp;
+  S.sp += sp;
+  S.noix += noix;
+  S.log.unshift({ t: why, d: '+' + [xp && xp + ' XP', sp && sp + ' PH', noix && noix + ' NOIX'].filter(Boolean).join(' ') });
+  render();
+  toast('+' + xp + ' XP');
+  if (rankIdx() > before) celebrate(RANKS[rankIdx()]);
+}
