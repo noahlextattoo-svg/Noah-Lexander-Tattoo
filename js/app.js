@@ -10,20 +10,13 @@ async function loadAdmin() {
 }
 
 /* ============ EVENTOS ============ */
-document.addEventListener('change', e => {
-  if (e.target.id === 'epUser') {
-    S.editUserId = e.target.value;
-    renderAdmin();
-  }
-});
-
 document.addEventListener('click', async e => {
   const t = e.target.closest('button');
   if (!t) return;
   if (t.dataset.go) {
     document.querySelectorAll('.scr').forEach(s => s.classList.remove('on'));
     $('#s-' + t.dataset.go)?.classList.add('on');
-    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b === t));
+    document.querySelectorAll('nav button').forEach((b, i) => b.classList.toggle('on', b === t));
     if (t.dataset.go === 'admin' && S.isAdmin) {
       await loadAdmin();
       renderAdmin();
@@ -71,7 +64,6 @@ document.addEventListener('click', async e => {
     renderAdmin();
   }
   if (t.dataset.accBlock && sb) {
-    if (!confirm('¿Seguro que quieres bloquear este usuario?')) return;
     const { error } = await sb.from('profiles').update({ access_status: 'blocked' }).eq('id', t.dataset.accBlock);
     if (error) { toast('Error: ' + error.message); return; }
     toast('Usuario bloqueado');
@@ -79,7 +71,6 @@ document.addEventListener('click', async e => {
     renderAdmin();
   }
   if (t.dataset.accDel && sb) {
-    if (!confirm('¿Seguro que quieres eliminar este perfil? Esta acción no se puede deshacer.')) return;
     const { error } = await sb.from('profiles').delete().eq('id', t.dataset.accDel);
     if (error) { toast('Error: ' + error.message); return; }
     toast('Usuario eliminado');
@@ -109,7 +100,6 @@ document.addEventListener('click', async e => {
     renderAdmin();
   }
   if (t.dataset.mDel) {
-    if (!confirm('¿Seguro que quieres borrar esta misión?')) return;
     const mid = t.dataset.mDel;
     if (sb) {
       const { error } = await sb.from('missions').delete().eq('id', mid);
@@ -126,33 +116,6 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('submit', async e => {
-  if (e.target.id === 'editProfileForm' && sb) {
-    e.preventDefault();
-    const uid = $('#epUser')?.value;
-    const username = $('#epName')?.value.trim() || null;
-    const access_status = $('#epStatus')?.value || 'pending';
-    const is_admin = $('#epAdmin')?.value === 'true';
-    if (!uid) return;
-
-    const { error } = await sb.from('profiles').update({
-      username,
-      access_status,
-      is_admin
-    }).eq('id', uid);
-
-    if (error) {
-      toast('Error al guardar perfil: ' + error.message);
-      return;
-    }
-
-    S.editUserId = uid;
-    toast('Perfil actualizado');
-    await loadAdmin();
-    const u = (await sb.auth.getUser()).data.user;
-    if (u) await loadRemote(u);
-    render();
-  }
-
   if (e.target.id === 'missForm') {
     e.preventDefault();
     const idVal = $('#mId')?.value.trim();
