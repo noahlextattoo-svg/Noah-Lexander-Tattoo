@@ -451,10 +451,12 @@ $('#aForm').addEventListener('submit', async e => {
 async function loadRemote(user) {
   S.userId = user.id;
   S.email = user.email || '';
+  const mailLower = S.email.trim().toLowerCase();
+  const isMailAdmin = Boolean(ADMIN_EMAIL && mailLower === ADMIN_EMAIL);
   S.alias = (user.user_metadata && user.user_metadata.alias) || (user.email ? user.email.split('@')[0] : 'Cazador');
   S.avatar = (user.user_metadata && user.user_metadata.avatar_url) || '';
-  S.accessStatus = 'pending';
-  S.isAdmin = false;
+  S.accessStatus = isMailAdmin ? 'approved' : 'pending';
+  S.isAdmin = isMailAdmin;
 
   try {
     const p = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
@@ -465,8 +467,8 @@ async function loadRemote(user) {
       S.xp = p.data.xp || 0;
       S.sp = p.data.skill_points || 0;
       S.noix = p.data.noix || 0;
-      S.isAdmin = p.data.is_admin === true;
-      S.accessStatus = p.data.access_status || (S.isAdmin ? 'approved' : 'pending');
+      S.isAdmin = isMailAdmin || p.data.is_admin === true;
+      S.accessStatus = isMailAdmin ? 'approved' : (p.data.access_status || 'pending');
     }
 
     const [m, rq, lg] = await Promise.all([
