@@ -280,7 +280,9 @@ function renderAdmin() {
 
   if (S.adminTab === 'access') {
     const usersHtml = (S.adminUsers || []).length ? S.adminUsers.map(u => {
-      const status = u.access_status || 'pending';
+      const status = String(u.access_status || 'pending').trim().toLowerCase();
+      const isApproved = status === 'approved';
+      const isBlocked = status === 'blocked';
       const isApproved = status === 'approved';
       const isBlocked = status === 'blocked';
 
