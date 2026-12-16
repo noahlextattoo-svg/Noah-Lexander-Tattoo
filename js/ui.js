@@ -161,9 +161,7 @@ function renderHome(rk, nx, doneMissions) {
       <div class="muted" style="font-size:12px;margin-bottom:4px">REGLAS</div>
       <ul class="list">${(S.extras.rules || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul>
       <div class="muted" style="font-size:12px;margin:10px 0 4px">PREMIOS</div>
-      <ul class="list">${(S.extras.prizes || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
-      <div class="muted" style="font-size:12px;margin:10px 0 4px">JUEGOS Y EVENTOS</div>
-      <ul class="list">${(S.extras.games || []).map(g => `<li>${esc(g)}</li>`).join('')}</ul>
+      <ul class="list">${(S.extras.prizes || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul> <div class="muted" style="font-size:12px;margin:10px 0 4px">JUEGOS Y EVENTOS</div> <ul class="list">${(S.extras.games \vert{}\vert{} []).map(g => `<li>${esc(g)}</li>`).join('')}</ul>
     </div>
   `;
 }
@@ -216,16 +214,14 @@ function renderRanks(rkIdx, doneMissions) {
           <div class="item" style="flex-direction:column;align-items:stretch">
             <div class="row" style="cursor:pointer" data-rk="${i}">
               <div>
-                <strong>Rango ${esc(r.k)} · ${esc(r.n)}</strong>
+                <strong>Rango ${esc(r.k)} ·${esc(r.n)}</strong>
                 <div class="muted" style="font-size:12px">Req: ${esc(r.xp)} XP · ${esc(r.ms)} misiones</div>
               </div>
               <div>
                 ${isCurrent ? '<span class="tag ok">ACTUAL</span>' : unlocked ? '<span class="tag">DESBLOQUEADO</span>' : '<span class="tag">BLOQUEADO</span>'}
               </div>
             </div>
-            ${isOpen ? `
-              <ul class="list" style="margin-top:10px">
-                ${r.perks.map(pk => `<li>${esc(pk)}</li>`).join('')}
+            ${isOpen ? ` <ul class="list" style="margin-top:10px"> ${r.perks.map(pk => `<li>${esc(pk)}</li>`).join('')}
               </ul>
             ` : ''}
           </div>
@@ -440,43 +436,4 @@ function renderAdmin() {
               <div><strong>${esc(m.name)}</strong> <span class="tag">${esc(CATS[m.cat] || '')}</span></div>
               <div class="muted" style="font-size:12px;margin-top:3px">+${esc(m.xp)} XP · +${esc(m.sp)} PH · +${esc(m.noix)} NOIX · ${esc(ST[m.state] || m.state)}</div>
             </div>
-            <div class="row" style="gap:6px">
-              <button class="btn" data-m-edit="${esc(m.id)}">EDITAR</button>
-              <button class="btn bad" data-m-del="${esc(m.id)}">BORRAR</button>
-            </div>
-          </div>
-        `).join('')}
-      </div>
-    `;
-  }
-
-  if (S.adminTab === 'extras') {
-    body = `
-      <div class="card">
-        <h3>Reglas, premios y juegos (una línea por elemento)</h3>
-        <form id="extrasForm" class="stack">
-          <label>
-            <span class="muted" style="font-size:12px">Reglas</span>
-            <textarea id="exRules" rows="4">${esc((S.extras.rules || []).join('\n'))}</textarea>
-          </label>
-          <label>
-            <span class="muted" style="font-size:12px">Premios</span>
-            <textarea id="exPrizes" rows="4">${esc((S.extras.prizes || []).join('\n'))}</textarea>
-          </label>
-          <label>
-            <span class="muted" style="font-size:12px">Juegos / Eventos</span>
-            <textarea id="exGames" rows="4">${esc((S.extras.games || []).join('\n'))}</textarea>
-          </label>
-          <button class="btn pri" type="submit">GUARDAR CONTENIDO</button>
-        </form>
-      </div>
-    `;
-  }
-
-  el.innerHTML = `
-    <div class="card">
-      <div class="tabs">${tabs}</div>
-    </div>
-    ${body}
-  `;
-}
+            <div class="row" style
