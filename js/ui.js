@@ -94,54 +94,242 @@ function renderAdmin() {
   const el = $('#s-admin');
   if (!el) return;
 
-  const usersHtml = (S.adminUsers || []).length ? S.adminUsers.map(u => {
-    const status = norm(u.access_status);
-    const isApproved = status === 'approved';
-    const isBlocked = status === 'blocked';
+  const tabs = [
+    ['access', 'ACCESO'],
+    ['grants', 'XP / NOIX'],
+    ['missions', 'MISIONES'],
+    ['extras', 'REGLAS / PREMIOS / JUEGOS']
+  ].map(([k, lbl]) =>
+    `<button class="${S.adminTab === k ? 'on' : ''}" data-atab="${k}">${esc(lbl)}</button>`
+  ).join('');
 
-    const approveBtn = !isApproved
-      ? `<button class="btn sm ok" data-acc-approve="${esc(u.id)}">ACEPTAR</button>`
-      : '';
+  let body = '';
 
-    const blockBtn = !isBlocked
-      ? `<button class="btn sm warn" data-acc-block="${esc(u.id)}">BLOQUEAR</button>`
-      : `<button class="btn sm ok" data-acc-approve="${esc(u.id)}">DESBLOQUEAR</button>`;
+  if (S.adminTab === 'access') {
+    const allUsers = S.adminUsers || [];
+    const approvedUsers = allUsers.filter(u => norm(u.access_status) === 'approved');
 
-    return `<div class="adm-row">
-      <div>
-        <div><strong>${esc(u.username || u.email || u.id)}</strong> <span class="st ${status}">${esc(status.toUpperCase())}</span>${u.is_admin ? ' <span class="st completada">ADMIN</span>' : ''}</div>
-        <div class="mu">${esc(u.email || '')} · XP: ${esc(u.xp || 0)} · PH: ${esc(u.skill_points || 0)} · NOIX: ${esc(u.noix || 0)}</div>
-      </div>
-      <div class="adm-acts">
-        ${approveBtn}
-        ${blockBtn}
-        <button class="btn sm bad" data-acc-del="${esc(u.id)}">ELIMINAR</button>
-      </div>
-    </div>`;
-  }).join('') : '<div class="mu">No hay usuarios cargados.</div>';
+    const rosterHtml = approvedUsers.length ? approvedUsers.map(u => {
+      const uXp = Number(u.xp || 0);
+      const uLvl = Math.floor(uXp / 250) + 1;
+      return `<div class="adm-row">
+        <div>
+          <div><strong>${esc(u.username || u.email || u.id)}</strong> <span class="st approved">ACTIVO</span>${u.is_admin ? ' <span class="st completada">ADMIN</span>' : ''}</div>
+          <div class="mu">Nivel ${uLvl} · <span class="xp">${uXp} XP</span> · <span class="sp">${Number(u.skill_points || 0)} PH</span> · <span class="nx">${Number(u.noix || 0)} NOIX</span></div>
+        </div>
+        <div class="adm-acts">
+          <button class="btn sm" data-edit-user="${esc(u.id)}">EDITAR</button>
+        </div>
+      </div>`;
+    }).join('') : '<div class="mu">No hay cazadores aceptados todavía.</div>';
 
-  const reqsHtml = (S.pendingRequests || []).length ? S.pendingRequests.map(r => `
-    <div class="adm-row">
-      <div>
-        <div><strong>Misión #${esc(r.mission_id)}</strong> · <span class="st pending">${esc(norm(r.status).toUpperCase())}</span></div>
-        <div class="mu">Usuario: ${esc(r.user_id)}${r.proof ? ' · Prueba: ' + esc(r.proof) : ''}</div>
+    const usersHtml = allUsers.length ? allUsers.map(u => {
+      const status = norm(u.access_status);
+      const isApproved = status === 'approved';
+      const isBlocked = status === 'blocked';
+
+      const approveBtn = !isApproved
+        ? `<button class="btn sm ok" data-acc-approve="${esc(u.id)}">ACEPTAR</button>`
+        : '';
+
+      const blockBtn = !isBlocked
+        ? `<button class="btn sm warn" data-acc-block="${esc(u.id)}">BLOQUEAR</button>`
+        : `<button class="btn sm ok" data-acc-approve="${esc(u.id)}">DESBLOQUEAR</button>`;
+
+      return `<div class="adm-row">
+        <div>
+          <div><strong>${esc(u.username || u.email || u.id)}</strong> <span class="st ${status}">${esc(status.toUpperCase())}</span>${u.is_admin ? ' <span class="st completada">ADMIN</span>' : ''}</div>
+          <div class="mu">${esc(u.email || '')} · XP: ${esc(u.xp || 0)} · PH: ${esc(u.skill_points || 0)} · NOIX: ${esc(u.noix || 0)}</div>
+        </div>
+        <div class="adm-acts">
+          <button class="btn sm" data-edit-user="${esc(u.id)}">EDITAR</button>
+          ${approveBtn}
+          ${blockBtn}
+          <button class="btn sm bad" data-acc-del="${esc(u.id)}">ELIMINAR</button>
+        </div>
+      </div>`;
+    }).join('') : '<div class="mu">No hay usuarios cargados.</div>';
+
+    const reqsHtml = (S.pendingRequests || []).length ? S.pendingRequests.map(r => `
+      <div class="adm-row">
+        <div>
+          <div><strong>Misión #${esc(r.mission_id)}</strong> · <span class="st pending">${esc(norm(r.status).toUpperCase())}</span></div>
+          <div class="mu">Usuario: ${esc(r.user_id)}${r.proof ? ' · Prueba: ' + esc(r.proof) : ''}</div>
+        </div>
+        <div class="adm-acts">
+          <button class="btn sm ok" data-req-ok="${esc(r.id)}">APROBAR</button>
+          <button class="btn sm bad" data-req-no="${esc(r.id)}">RECHAZAR</button>
+        </div>
       </div>
-      <div class="adm-acts">
-        <button class="btn sm ok" data-req-ok="${esc(r.id)}">APROBAR</button>
-        <button class="btn sm bad" data-req-no="${esc(r.id)}">RECHAZAR</button>
+    `).join('') : '<div class="mu">No hay solicitudes pendientes.</div>';
+
+    const selectedId = S.editUserId || (allUsers[0]?.id || '');
+    const selectedUser = allUsers.find(u => String(u.id) === String(selectedId)) || null;
+    const editOpts = allUsers.map(u =>
+      `<option value="${esc(u.id)}" ${selectedUser && String(u.id) === String(selectedUser.id) ? 'selected' : ''}>${esc(u.username || u.email || u.id)}</option>`
+    ).join('');
+
+    body = `
+      <div class="panel">
+        <div class="tag">CAZADORES ACEPTADOS (${approvedUsers.length})</div>
+        ${rosterHtml}
       </div>
-    </div>
-  `).join('') : '<div class="mu">No hay solicitudes pendientes.</div>';
+      <div class="panel">
+        <div class="tag">TODOS LOS USUARIOS Y ACCESOS</div>
+        ${usersHtml}
+      </div>
+      <div class="panel">
+        <div class="tag">EDITAR PERFIL</div>
+        <form id="editProfileForm">
+          <label>Seleccionar perfil
+            <select id="epUser">${editOpts}</select>
+          </label>
+          <label>Nombre de cazador (username)
+            <input id="epName" type="text" value="${selectedUser ? esc(selectedUser.username || '') : ''}" placeholder="Escribe el nombre">
+          </label>
+          <div class="res" style="margin-top:10px">
+            <label style="margin-top:0">Estado de acceso
+              <select id="epStatus">
+                <option value="approved" ${selectedUser && norm(selectedUser.access_status) === 'approved' ? 'selected' : ''}>APPROVED</option>
+                <option value="pending" ${selectedUser && norm(selectedUser.access_status) === 'pending' ? 'selected' : ''}>PENDING</option>
+                <option value="blocked" ${selectedUser && norm(selectedUser.access_status) === 'blocked' ? 'selected' : ''}>BLOCKED</option>
+              </select>
+            </label>
+            <label style="margin-top:0">Rol admin
+              <select id="epAdmin">
+                <option value="false" ${selectedUser && !selectedUser.is_admin ? 'selected' : ''}>NO</option>
+                <option value="true" ${selectedUser && selectedUser.is_admin ? 'selected' : ''}>SÍ (ADMIN)</option>
+              </select>
+            </label>
+          </div>
+          <button class="btn sm ok" type="submit" style="margin-top:14px">GUARDAR PERFIL</button>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="tag">SOLICITUDES DE MISIÓN PENDIENTES</div>
+        ${reqsHtml}
+      </div>`;
+  }
+
+  if (S.adminTab === 'grants') {
+    const users = S.adminUsers || [];
+    const opts = users.length
+      ? users.map(u => `<option value="${esc(u.id)}">${esc(u.username || u.email || u.id)} (${esc(u.xp || 0)} XP · ${esc(u.skill_points || 0)} PH · ${esc(u.noix || 0)} NOIX)</option>`).join('')
+      : `<option value="${esc(S.userId || '')}">${esc(S.alias || 'Usuario actual')}</option>`;
+
+    const summaryHtml = users.length ? users.map(u => `
+      <div class="adm-row">
+        <div>
+          <div><strong>${esc(u.username || u.email || u.id)}</strong> <span class="st ${norm(u.access_status)}">${esc(norm(u.access_status).toUpperCase())}</span></div>
+          <div class="mu"><span class="xp">${Number(u.xp || 0)} XP</span> · <span class="sp">${Number(u.skill_points || 0)} PH</span> · <span class="nx">${Number(u.noix || 0)} NOIX</span></div>
+        </div>
+      </div>
+    `).join('') : '<div class="mu">Sin datos de usuarios.</div>';
+
+    body = `
+      <div class="panel">
+        <div class="tag">ASIGNAR O RESTAR XP, PH O NOIX</div>
+        <form id="grantForm">
+          <label>Cazador
+            <select id="gUser">${opts}</select>
+          </label>
+          <div class="res" style="margin-top:10px">
+            <label style="margin-top:0">XP<input id="gXp" type="number" value="0" step="10"></label>
+            <label style="margin-top:0">PH<input id="gSp" type="number" value="0" step="1"></label>
+            <label style="margin-top:0">NOIX<input id="gNoix" type="number" value="0" step="1"></label>
+          </div>
+          <label>Motivo
+            <input id="gReason" type="text" placeholder="Ej. Premio de evento o ajuste manual">
+          </label>
+          <button class="btn sm ok" type="submit" style="margin-top:14px">APLICAR RECOMPENSA</button>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="tag">ESTADO ACTUAL DE RECURSOS POR CAZADOR</div>
+        ${summaryHtml}
+      </div>`;
+  }
+
+  if (S.adminTab === 'missions') {
+    const editing = S.editingMissionId
+      ? S.missions.find(m => String(m.id) === String(S.editingMissionId))
+      : null;
+
+    body = `
+      <div class="panel">
+        <div class="tag">${editing ? 'EDITAR MISIÓN' : 'NUEVA MISIÓN'}</div>
+        <form id="missForm">
+          <input id="mId" type="hidden" value="${editing ? esc(editing.id) : ''}">
+          <label>Título
+            <input id="mTitle" type="text" value="${editing ? esc(editing.name) : ''}" required>
+          </label>
+          <label>Descripción
+            <input id="mDesc" type="text" value="${editing ? esc(editing.desc) : ''}">
+          </label>
+          <div class="res" style="margin-top:10px">
+            <label style="margin-top:0">Categoría
+              <select id="mCat">
+                ${CATS.map((c, idx) => `<option value="${idx}" ${editing && editing.cat === idx ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+              </select>
+            </label>
+            <label style="margin-top:0">XP
+              <input id="mXp" type="number" value="${editing ? esc(editing.xp) : '50'}">
+            </label>
+            <label style="margin-top:0">PH / NOIX
+              <div style="display:flex;gap:6px;margin-top:5px">
+                <input id="mSp" type="number" style="margin-top:0" value="${editing ? esc(editing.sp) : '0'}" title="PH">
+                <input id="mNoix" type="number" style="margin-top:0" value="${editing ? esc(editing.noix) : '0'}" title="NOIX">
+              </div>
+            </label>
+          </div>
+          <div class="adm-acts" style="margin-top:14px">
+            <button class="btn sm ok" type="submit">${editing ? 'GUARDAR CAMBIOS' : 'CREAR MISIÓN'}</button>
+            ${editing ? '<button class="btn sm" type="button" id="cancelEditM">CANCELAR</button>' : ''}
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="tag">MISIONES EXISTENTES</div>
+        ${(S.missions || []).length ? S.missions.map(m => `
+          <div class="adm-row">
+            <div>
+              <div><strong>${esc(m.name)}</strong> <span class="st disponible">${esc(CATS[m.cat] || '')}</span></div>
+              <div class="mu">+${esc(m.xp)} XP · +${esc(m.sp)} PH · +${esc(m.noix)} NOIX</div>
+            </div>
+            <div class="adm-acts">
+              <button class="btn sm" data-m-edit="${esc(m.id)}">EDITAR</button>
+              <button class="btn sm bad" data-m-del="${esc(m.id)}">BORRAR</button>
+            </div>
+          </div>
+        `).join('') : '<div class="mu">No hay misiones creadas.</div>'}
+      </div>`;
+  }
+
+  if (S.adminTab === 'extras') {
+    body = `
+      <div class="panel">
+        <div class="tag">REGLAS, PREMIOS Y JUEGOS (UNA LÍNEA POR ELEMENTO)</div>
+        <form id="extrasForm">
+          <label>Reglas
+            <textarea id="exRules" rows="4" style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px;font:500 15px Rajdhani">${esc((S.extras?.rules || []).join('\n'))}</textarea>
+          </label>
+          <label>Premios
+            <textarea id="exPrizes" rows="4" style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px;font:500 15px Rajdhani">${esc((S.extras?.prizes || []).join('\n'))}</textarea>
+          </label>
+          <label>Juegos / Eventos
+            <textarea id="exGames" rows="4" style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px;font:500 15px Rajdhani">${esc((S.extras?.games || []).join('\n'))}</textarea>
+          </label>
+          <button class="btn sm ok" type="submit" style="margin-top:14px">GUARDAR CONTENIDO</button>
+        </form>
+      </div>`;
+  }
 
   el.innerHTML = `
     <div class="panel">
-      <div class="tag">PANEL DE ADMINISTRACIÓN · ACCESOS</div>
-      ${usersHtml}
+      <div class="tabs">${tabs}</div>
     </div>
-    <div class="panel">
-      <div class="tag">SOLICITUDES DE MISIÓN PENDIENTES</div>
-      ${reqsHtml}
-    </div>`;
+    ${body}`;
 }
 
 function celebrate(r) {
