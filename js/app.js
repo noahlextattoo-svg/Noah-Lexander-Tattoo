@@ -132,18 +132,71 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('submit', async e => {
+  if (e.target.id === 'myProfileForm') {
+    e.preventDefault();
+    const newName = $('#myName')?.value.trim();
+    let avatarUrl = $('#myAvatarUrl')?.value.trim() || null;
+    const fileInput = $('#myAvatarFile');
+    const file = fileInput?.files?.[0];
+
+    if (!newName || newName.length < 2) {
+      toast('El nombre necesita al menos 2 caracteres');
+      return;
+    }
+
+    if (sb && file) {
+      const sessionUser = (await sb.auth.getUser()).data.user;
+      if (sessionUser) {
+        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+        const path = `${sessionUser.id}/avatar-${Date.now()}.${ext}`;
+        const up = await sb.storage.from('avatars').upload(path, file, { upsert: true });
+        if (up.error) {
+          toast('Error al subir foto: ' + up.error.message);
+          return;
+        }
+        avatarUrl = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+      }
+    }
+
+    if (sb) {
+      const sessionUser = (await sb.auth.getUser()).data.user;
+      if (sessionUser) {
+        const { error } = await sb.from('profiles').update({
+          username: newName,
+          avatar_url: avatarUrl
+        }).eq('id', sessionUser.id);
+        if (error) {
+          toast('Error al guardar perfil: ' + error.message);
+          return;
+        }
+        await loadRemote(sessionUser);
+      }
+    } else {
+      S.alias = newName;
+      S.avatarUrl = avatarUrl;
+    }
+
+    toast('Perfil guardado');
+    render();
+  }
+
   if (e.target.id === 'editProfileForm' && sb) {
     e.preventDefault();
     const uid = $('#epUser')?.value;
     const username = $('#epName')?.value.trim() || null;
+    const avatar_url = $('#epAvatar')?.value.trim() || null;
     const access_status = $('#epStatus')?.value || 'pending';
     const is_admin = $('#epAdmin')?.value === 'true';
+    const rankRaw = $('#epRank')?.value;
+    const rank_override = rankRaw === '' ? null : Number(rankRaw);
     if (!uid) return;
 
     const { error } = await sb.from('profiles').update({
       username,
+      avatar_url,
       access_status,
-      is_admin
+      is_admin,
+      rank_override
     }).eq('id', uid);
 
     if (error) {
@@ -328,6 +381,8 @@ async function loadRemote(user) {
     const p = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
     if (p.data) {
       S.alias = p.data.username || S.alias;
+      S.avatarUrl = p.data.avatar_url || '';
+      S.manualRank = p.data.rank_override ?? null;
       S.xp = p.data.xp || 0;
       S.sp = p.data.skill_points || 0;
       S.noix = p.data.noix || 0;
