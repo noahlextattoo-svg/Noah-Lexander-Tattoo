@@ -5,14 +5,29 @@ const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({
 }[c]));
 const norm = v => String(v || 'pending').trim().toLowerCase();
 const done = () => S.missions.filter(m => m.state === 'completada').length;
-const rankIdx = () => {
+
+function getRankIdxFor(xp, completedCount, manualRank = null) {
+  if (manualRank !== null && manualRank !== undefined && manualRank !== '') {
+    const idx = Number(manualRank);
+    if (!Number.isNaN(idx) && RANKS[idx]) return idx;
+  }
   let r = 0;
   RANKS.forEach((x, i) => {
-    if (S.xp >= x.xp && done() >= x.ms) r = i;
+    if (xp >= x.xp && completedCount >= x.ms) r = i;
   });
   return r;
-};
+}
+
+const rankIdx = () => getRankIdxFor(S.xp, done(), S.manualRank);
 const level = () => Math.floor(S.xp / 250) + 1;
+
+function avatarHtml(alias, avatarUrl, extraStyle = '') {
+  const initial = esc((alias || 'C')[0] || 'C').toUpperCase();
+  if (avatarUrl) {
+    return `<div class="av" style="overflow:hidden;padding:0;${extraStyle}"><img src="${esc(avatarUrl)}" alt="${esc(alias || 'Avatar')}" style="width:100%;height:100%;object-fit:cover;display:block"></div>`;
+  }
+  return `<div class="av" style="${extraStyle}">${initial}</div>`;
+}
 
 function toast(t) {
   const e = $('#toast');
@@ -51,7 +66,7 @@ function render() {
 
   $('#s-home').innerHTML = `
     <div class="panel"><div class="tag">CENTRO DE OPERACIONES</div>
-     <div class="id"><div class="av">${esc(S.alias[0] || 'C').toUpperCase()}</div>
+     <div class="id">${avatarHtml(S.alias, S.avatarUrl)}
       <div style="flex:1"><div class="mu">Bienvenido de nuevo</div><h2 style="font-size:20px">${esc(S.alias)}</h2>
       <div class="mu">Nivel ${level()} · ${esc(cur.n)}</div></div><div class="rk">${cur.k}</div></div>
      <div class="row" style="margin-top:14px"><span class="mu">${nxt ? `Hacia el rango ${nxt.k}` : 'Rango máximo'}</span><span class="xp orb" style="font-size:12px">${S.xp}${nxt ? ' / ' + nxt.xp : ''} XP</span></div>
@@ -77,8 +92,21 @@ function render() {
 
   $('#s-prof').innerHTML = `
     <div class="panel"><div class="tag">FICHA DEL CAZADOR</div>
-     <div class="id"><div class="av">${esc(S.alias[0] || 'C').toUpperCase()}</div><div style="flex:1"><h2 style="font-size:20px">${esc(S.alias)}</h2>
+     <div class="id">${avatarHtml(S.alias, S.avatarUrl)}<div style="flex:1"><h2 style="font-size:20px">${esc(S.alias)}</h2>
      <div class="mu">Rango ${cur.k} · Nivel ${level()}</div></div></div></div>
+    <div class="panel"><div class="tag">EDITAR MI PERFIL</div>
+     <form id="myProfileForm">
+      <label>Nombre de cazador
+        <input id="myName" type="text" value="${esc(S.alias || '')}" required>
+      </label>
+      <label>URL de foto de perfil (opcional si subes archivo)
+        <input id="myAvatarUrl" type="url" value="${esc(S.avatarUrl || '')}" placeholder="https://...">
+      </label>
+      <label>Subir foto desde dispositivo
+        <input id="myAvatarFile" type="file" accept="image/*" style="margin-top:6px">
+      </label>
+      <button class="btn sm ok" type="submit" style="margin-top:12px">GUARDAR MI PERFIL</button>
+     </form></div>
     ${resHTML}
     <div class="panel"><div class="tag">ESTADÍSTICAS</div>
      <div class="row"><span>Misiones completadas</span><b>${done()}</b></div>
@@ -112,10 +140,14 @@ function renderAdmin() {
     const rosterHtml = approvedUsers.length ? approvedUsers.map(u => {
       const uXp = Number(u.xp || 0);
       const uLvl = Math.floor(uXp / 250) + 1;
+      const uRank = RANKS[getRankIdxFor(uXp, 0, u.rank_override)] || RANKS[0];
       return `<div class="adm-row">
-        <div>
-          <div><strong>${esc(u.username || u.email || u.id)}</strong> <span class="st approved">ACTIVO</span>${u.is_admin ? ' <span class="st completada">ADMIN</span>' : ''}</div>
-          <div class="mu">Nivel ${uLvl} · <span class="xp">${uXp} XP</span> · <span class="sp">${Number(u.skill_points || 0)} PH</span> · <span class="nx">${Number(u.noix || 0)} NOIX</span></div>
+        <div style="display:flex;align-items:center;gap:10px">
+          ${avatarHtml(u.username || u.email || 'C', u.avatar_url, 'width:40px;height:40px;font-size:16px')}
+          <div>
+            <div><strong>${esc(u.username || u.email || u.id)}</strong> <span class="st approved">ACTIVO</span> <span class="st disponible">RANGO ${esc(uRank.k)}</span>${u.is_admin ? ' <span class="st completada">ADMIN</span>' : ''}</div>
+            <div class="mu">Nivel ${uLvl} · <span class="xp">${uXp} XP</span> · <span class="sp">${Number(u.skill_points || 0)} PH</span> · <span class="nx">${Number(u.noix || 0)} NOIX</span></div>
+          </div>
         </div>
         <div class="adm-acts">
           <button class="btn sm" data-edit-user="${esc(u.id)}">EDITAR</button>
@@ -150,24 +182,31 @@ function renderAdmin() {
       </div>`;
     }).join('') : '<div class="mu">No hay usuarios cargados.</div>';
 
-    const reqsHtml = (S.pendingRequests || []).length ? S.pendingRequests.map(r => `
-      <div class="adm-row">
-        <div>
-          <div><strong>Misión #${esc(r.mission_id)}</strong> · <span class="st pending">${esc(norm(r.status).toUpperCase())}</span></div>
-          <div class="mu">Usuario: ${esc(r.user_id)}${r.proof ? ' · Prueba: ' + esc(r.proof) : ''}</div>
+    const reqsHtml = (S.pendingRequests || []).length ? S.pendingRequests.map(r => {
+      const reqUser = allUsers.find(u => String(u.id) === String(r.user_id));
+      const reqName = reqUser?.username || reqUser?.email || r.user_id;
+      return `
+        <div class="adm-row">
+          <div>
+            <div><strong>${esc(reqName)}</strong> · Misión #${esc(r.mission_id)} · <span class="st pending">${esc(norm(r.status).toUpperCase())}</span></div>
+            <div class="mu">Cazador: ${esc(reqName)}${r.proof ? ' · Prueba: ' + esc(r.proof) : ''}</div>
+          </div>
+          <div class="adm-acts">
+            <button class="btn sm ok" data-req-ok="${esc(r.id)}">APROBAR</button>
+            <button class="btn sm bad" data-req-no="${esc(r.id)}">RECHAZAR</button>
+          </div>
         </div>
-        <div class="adm-acts">
-          <button class="btn sm ok" data-req-ok="${esc(r.id)}">APROBAR</button>
-          <button class="btn sm bad" data-req-no="${esc(r.id)}">RECHAZAR</button>
-        </div>
-      </div>
-    `).join('') : '<div class="mu">No hay solicitudes pendientes.</div>';
+      `;
+    }).join('') : '<div class="mu">No hay solicitudes pendientes.</div>';
 
     const selectedId = S.editUserId || (allUsers[0]?.id || '');
     const selectedUser = allUsers.find(u => String(u.id) === String(selectedId)) || null;
     const editOpts = allUsers.map(u =>
       `<option value="${esc(u.id)}" ${selectedUser && String(u.id) === String(selectedUser.id) ? 'selected' : ''}>${esc(u.username || u.email || u.id)}</option>`
     ).join('');
+
+    const rankOpts = `<option value="" ${selectedUser && (selectedUser.rank_override === null || selectedUser.rank_override === undefined || selectedUser.rank_override === '') ? 'selected' : ''}>AUTOMÁTICO (POR XP Y MISIONES)</option>` +
+      RANKS.map((rk, idx) => `<option value="${idx}" ${selectedUser && String(selectedUser.rank_override) === String(idx) ? 'selected' : ''}>RANGO ${esc(rk.k)} · ${esc(rk.n)}</option>`).join('');
 
     body = `
       <div class="panel">
@@ -179,13 +218,16 @@ function renderAdmin() {
         ${usersHtml}
       </div>
       <div class="panel">
-        <div class="tag">EDITAR PERFIL</div>
+        <div class="tag">EDITAR PERFIL Y RANGO</div>
         <form id="editProfileForm">
           <label>Seleccionar perfil
             <select id="epUser">${editOpts}</select>
           </label>
           <label>Nombre de cazador (username)
             <input id="epName" type="text" value="${selectedUser ? esc(selectedUser.username || '') : ''}" placeholder="Escribe el nombre">
+          </label>
+          <label>URL de foto de perfil (avatar_url)
+            <input id="epAvatar" type="url" value="${selectedUser ? esc(selectedUser.avatar_url || '') : ''}" placeholder="https://...">
           </label>
           <div class="res" style="margin-top:10px">
             <label style="margin-top:0">Estado de acceso
@@ -202,6 +244,9 @@ function renderAdmin() {
               </select>
             </label>
           </div>
+          <label>Rango asignado
+            <select id="epRank">${rankOpts}</select>
+          </label>
           <button class="btn sm ok" type="submit" style="margin-top:14px">GUARDAR PERFIL</button>
         </form>
       </div>
