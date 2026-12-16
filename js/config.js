@@ -6,6 +6,9 @@ const CFG = {
   KEY: 'sb_publishable__1_RF4_kzxZ4xtwEJU-8SA_Fhg8hFca'
 };
 
+/* Correo del administrador principal (en minúsculas) */
+const ADMIN_EMAIL = 'TU-CORREO-ADMIN@EJEMPLO.COM'.trim().toLowerCase();
+
 /* ============ RANGOS (VALORES PROVISIONALES, por decidir contigo) ============ */
 const RANKS = [
   { k: 'E', n: 'Iniciado',   xp: 0,    ms: 0,  perks: ['Acceso al sistema', 'Misiones diarias'] },
