@@ -31,6 +31,10 @@ document.addEventListener('click', async e => {
     S.open = S.open === +t.dataset.rk ? null : +t.dataset.rk;
     render();
   }
+  if (t.dataset.atab) {
+    S.adminTab = t.dataset.atab;
+    renderAdmin();
+  }
   if (t.dataset.ask) {
     const m = S.missions.find(x => x.id == t.dataset.ask);
     if (!DEMO && sb) {
@@ -54,57 +58,143 @@ document.addEventListener('click', async e => {
   }
   if (t.dataset.accApprove && sb) {
     const { error } = await sb.from('profiles').update({ access_status: 'approved' }).eq('id', t.dataset.accApprove);
-    if (error) {
-      toast('Error: ' + error.message);
-      return;
-    }
+    if (error) { toast('Error: ' + error.message); return; }
     toast('Usuario aprobado');
     await loadAdmin();
     renderAdmin();
   }
   if (t.dataset.accBlock && sb) {
     const { error } = await sb.from('profiles').update({ access_status: 'blocked' }).eq('id', t.dataset.accBlock);
-    if (error) {
-      toast('Error: ' + error.message);
-      return;
-    }
+    if (error) { toast('Error: ' + error.message); return; }
     toast('Usuario bloqueado');
     await loadAdmin();
     renderAdmin();
   }
   if (t.dataset.accDel && sb) {
     const { error } = await sb.from('profiles').delete().eq('id', t.dataset.accDel);
-    if (error) {
-      toast('Error: ' + error.message);
-      return;
-    }
+    if (error) { toast('Error: ' + error.message); return; }
     toast('Usuario eliminado');
     await loadAdmin();
     renderAdmin();
   }
   if (t.dataset.reqOk && sb) {
     const { error } = await sb.from('mission_requests').update({ status: 'approved' }).eq('id', t.dataset.reqOk);
-    if (error) {
-      toast('Error: ' + error.message);
-      return;
-    }
+    if (error) { toast('Error: ' + error.message); return; }
     toast('Solicitud aprobada');
     await loadAdmin();
     renderAdmin();
   }
   if (t.dataset.reqNo && sb) {
     const { error } = await sb.from('mission_requests').update({ status: 'rejected' }).eq('id', t.dataset.reqNo);
-    if (error) {
-      toast('Error: ' + error.message);
-      return;
-    }
+    if (error) { toast('Error: ' + error.message); return; }
     toast('Solicitud rechazada');
     await loadAdmin();
     renderAdmin();
   }
+  if (t.dataset.mEdit) {
+    S.editingMissionId = t.dataset.mEdit;
+    renderAdmin();
+  }
+  if (t.id === 'cancelEditM') {
+    S.editingMissionId = null;
+    renderAdmin();
+  }
+  if (t.dataset.mDel) {
+    const mid = t.dataset.mDel;
+    if (sb) {
+      const { error } = await sb.from('missions').delete().eq('id', mid);
+      if (error) { toast('Error al borrar: ' + error.message); return; }
+    }
+    S.missions = S.missions.filter(m => String(m.id) !== String(mid));
+    if (String(S.editingMissionId) === String(mid)) S.editingMissionId = null;
+    toast('Misión borrada');
+    render();
+  }
   if (t.id === 'demoXp') gain(250, 0, 0, 'Bonus demo');
   if (t.id === 'upOk') $('#up').classList.add('hide');
   if (t.id === 'out') logout();
+});
+
+document.addEventListener('submit', async e => {
+  if (e.target.id === 'missForm') {
+    e.preventDefault();
+    const idVal = $('#mId')?.value.trim();
+    const title = $('#mTitle')?.value.trim();
+    const desc = $('#mDesc')?.value.trim() || '';
+    const cat = Number($('#mCat')?.value || 0);
+    const xp = Number($('#mXp')?.value || 0);
+    const sp = Number($('#mSp')?.value || 0);
+    const noix = Number($('#mNoix')?.value || 0);
+    if (!title) return;
+
+    const payload = {
+      title,
+      description: desc,
+      category: CATKEYS[cat] || 'diaria',
+      xp_reward: xp,
+      skill_points: sp,
+      noix,
+      active: true
+    };
+
+    if (sb) {
+      if (idVal) {
+        const { error } = await sb.from('missions').update(payload).eq('id', idVal);
+        if (error) { toast('Error al guardar: ' + error.message); return; }
+      } else {
+        const { error } = await sb.from('missions').insert(payload);
+        if (error) { toast('Error al crear: ' + error.message); return; }
+      }
+      const u = (await sb.auth.getUser()).data.user;
+      await loadRemote(u);
+    } else {
+      if (idVal) {
+        S.missions = S.missions.map(m => String(m.id) === String(idVal)
+          ? { ...m, name: title, desc, cat, xp, sp, noix }
+          : m);
+      } else {
+        S.missions.push({ id: Date.now(), cat, name: title, desc, xp, sp, noix, state: 'disponible' });
+      }
+    }
+
+    S.editingMissionId = null;
+    toast(idVal ? 'Misión actualizada' : 'Misión creada');
+    render();
+  }
+
+  if (e.target.id === 'grantForm' && sb) {
+    e.preventDefault();
+    const uid = $('#gUser')?.value;
+    const xp = Number($('#gXp')?.value || 0);
+    const sp = Number($('#gSp')?.value || 0);
+    const noix = Number($('#gNoix')?.value || 0);
+    const reason = $('#gReason')?.value.trim() || 'Ajuste de administrador';
+    if (!uid) return;
+
+    const target = (S.adminUsers || []).find(u => String(u.id) === String(uid));
+    const { error } = await sb.from('profiles').update({
+      xp: Number(target?.xp || 0) + xp,
+      skill_points: Number(target?.skill_points || 0) + sp,
+      noix: Number(target?.noix || 0) + noix
+    }).eq('id', uid);
+
+    if (error) { toast('Error al asignar: ' + error.message); return; }
+    toast('Recompensa aplicada');
+    await loadAdmin();
+    renderAdmin();
+  }
+
+  if (e.target.id === 'extrasForm') {
+    e.preventDefault();
+    const lines = sel => ($(sel)?.value || '').split('\n').map(x => x.trim()).filter(Boolean);
+    S.extras = {
+      rules: lines('#exRules'),
+      prizes: lines('#exPrizes'),
+      games: lines('#exGames')
+    };
+    toast('Contenido guardado');
+    renderAdmin();
+  }
 });
 
 /* ============ ACCESO ============ */
