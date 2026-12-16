@@ -283,8 +283,6 @@ function renderAdmin() {
       const status = String(u.access_status || 'pending').trim().toLowerCase();
       const isApproved = status === 'approved';
       const isBlocked = status === 'blocked';
-      const isApproved = status === 'approved';
-      const isBlocked = status === 'blocked';
 
       const approveBtn = !isApproved
         ? `<button class="btn ok" data-acc-approve="${esc(u.id)}">ACEPTAR</button>`
