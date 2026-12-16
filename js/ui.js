@@ -283,6 +283,7 @@ function renderAdmin() {
       const status = String(u.access_status || 'pending').trim().toLowerCase();
       const isApproved = status === 'approved';
       const isBlocked = status === 'blocked';
+      const badgeClass = isApproved ? 'tag ok' : isBlocked ? 'tag warn' : 'tag';
 
       const approveBtn = !isApproved
         ? `<button class="btn ok" data-acc-approve="${esc(u.id)}">ACEPTAR</button>`
@@ -297,7 +298,7 @@ function renderAdmin() {
           <div>
             <div>
               <strong>${esc(u.username || u.email || u.id)}</strong>
-              <span class="tag">${esc(status.toUpperCase())}</span>
+              <span class="${badgeClass}">${esc(status.toUpperCase())}</span>
               ${u.is_admin ? '<span class="tag">ADMIN</span>' : ''}
             </div>
             <div class="muted" style="font-size:12px;margin-top:3px">
