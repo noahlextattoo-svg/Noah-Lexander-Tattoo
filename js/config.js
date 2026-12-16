@@ -7,7 +7,7 @@ const CFG = {
 };
 
 /* Correo del administrador principal (en minúsculas) */
-const ADMIN_EMAIL = 'TU-CORREO-ADMIN@EJEMPLO.COM'.trim().toLowerCase();
+const ADMIN_EMAIL = 'noahlextattoo@gmail.com'.trim().toLowerCase();
 
 /* ============ RANGOS (VALORES PROVISIONALES, por decidir contigo) ============ */
 const RANKS = [
