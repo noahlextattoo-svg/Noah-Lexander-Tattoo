@@ -1,60 +1,42 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050810">
-<title>NOAHLEX // HUNTER SYSTEM</title>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:," />
+  <title>NOAHLEX // HUNTER SYSTEM</title>
 </head>
 <body>
+  <header>
+    <div>
+      <strong id="hName">Cazador</strong>
+      <span id="hRank">RANGO E</span>
+      <span id="hXp">0 XP</span>
+      <span id="hNoix">0 NOIX</span>
+    </div>
+    <nav>
+      <button class="on" data-sec="home">INICIO</button>
+      <button data-sec="missions">MISIONES</button>
+      <button data-sec="ranks">RANGOS</button>
+      <button data-sec="profile">PERFIL</button>
+      <button id="navAdmin" class="hide" data-sec="admin">ADMIN</button>
+    </nav>
+  </header>
 
-<div id="toast" role="status"></div>
+  <main>
+    <section id="s-home" class="on"></section>
+    <section id="s-missions"></section>
+    <section id="s-ranks"></section>
+    <section id="s-profile"></section>
+    <section id="s-admin"></section>
+  </main>
 
-<!-- ACCESO -->
-<div id="auth" class="hide">
- <div class="panel">
-  <div class="tag">SISTEMA EN LÍNEA</div>
-  <h1>NOAHLEX // HUNTER SYSTEM</h1>
-  <p class="mu" id="aSub"></p>
-  <form id="aForm">
-   <div id="fAlias"><label>Nombre de cazador<input id="iAlias" autocomplete="nickname" maxlength="24"></label></div>
-   <div id="fMail"><label>Correo<input id="iMail" type="email" autocomplete="email"></label></div>
-   <div id="fPass"><label>Contraseña<input id="iPass" type="password" autocomplete="current-password" minlength="6"></label></div>
-   <p class="err" id="aErr" role="alert"></p>
-   <button class="btn" id="aGo" style="width:100%;margin-top:6px"></button>
-  </form>
-  <button class="btn sm hide" id="aWaitOut" style="width:100%;margin-top:10px;border-color:var(--re);color:var(--re)">CERRAR SESIÓN</button>
-  <button class="lk" id="lkA"></button>
-  <button class="lk" id="lkB"></button>
-  <div class="demo hide" id="demoNote">Modo demo: aún no hay base de datos conectada. Entra con cualquier correo y contraseña para ver el diseño.</div>
- </div>
-</div>
+  <div id="up" class="hide"><p id="upSub"></p></div>
+  <div id="toast"></div>
 
-<!-- APP -->
-<div id="app" class="hide">
- <main id="screens">
-  <section class="scr on" id="s-home"></section>
-  <section class="scr" id="s-miss"></section>
-  <section class="scr" id="s-rank"></section>
-  <section class="scr" id="s-prof"></section>
-  <section class="scr" id="s-admin"></section>
- </main>
-<nav aria-label="Navegación principal">
-  <button data-go="home" class="on"><span>⌂</span>INICIO</button>
-  <button data-go="miss"><span>⚔</span>MISIONES</button>
-  <button data-go="rank"><span>◈</span>RANGOS</button>
-  <button data-go="prof"><span>◎</span>PERFIL</button>
-  <button data-go="admin" id="adminNav" class="hide"><span>⚙</span>ADMIN</button>
-</nav>
-</div>
-
-<div id="up" class="hide"></div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="js/config.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
