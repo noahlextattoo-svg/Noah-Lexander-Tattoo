@@ -1,12 +1,49 @@
-/* ============ CARGA Y ADMIN ============ */
+/* ============ CARGA CATÁLOGO Y ADMIN ============ */
+async function loadCatalog() {
+  if (!sb) {
+    S.catalogItems = S.catalogItems || [];
+    return;
+  }
+  const { data } = await sb
+    .from('catalog_items')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (Array.isArray(data)) S.catalogItems = data;
+}
+
 async function loadAdmin() {
   if (!sb || !S.isAdmin) return;
-  const [uRes, rRes] = await Promise.all([
+  const [uRes, rRes, iqRes] = await Promise.all([
     sb.from('profiles').select('*').order('username', { ascending: true }),
-    sb.from('mission_requests').select('*').eq('status', 'pending').order('id', { ascending: false })
+    sb.from('mission_requests').select('*').eq('status', 'pending').order('id', { ascending: false }),
+    sb.from('catalog_inquiries').select('*').order('created_at', { ascending: false })
   ]);
   if (Array.isArray(uRes.data)) S.adminUsers = uRes.data;
   if (Array.isArray(rRes.data)) S.pendingRequests = rRes.data;
+  if (Array.isArray(iqRes.data)) S.catalogInquiries = iqRes.data;
+}
+
+function showPublicView(pending = false) {
+  $('#app').classList.add('hide');
+  $('#auth').classList.add('hide');
+  $('#publicView').classList.remove('hide');
+  if (pending) toast('Tu cuenta está pendiente de aprobación. Puedes explorar el catálogo.');
+  renderCatalog();
+}
+
+function showAuthView(pending = false) {
+  $('#publicView').classList.add('hide');
+  $('#app').classList.add('hide');
+  $('#auth').classList.remove('hide');
+  $('#pendingBanner')?.classList.toggle('hide', !pending);
+  setMode('login');
+}
+
+function openInquiryModal(itemId = '', itemTitle = '') {
+  $('#inqItemId').value = itemId || '';
+  $('#inqItemTitle').textContent = itemTitle ? `Sobre: ${itemTitle}` : 'Encargo o diseño personalizado';
+  if (S.alias && !$('#inqName').value) $('#inqName').value = S.alias;
+  $('#inquiryModal').classList.remove('hide');
 }
 
 /* ============ EVENTOS ============ */
@@ -20,12 +57,72 @@ document.addEventListener('change', e => {
 document.addEventListener('click', async e => {
   const t = e.target.closest('button');
   if (!t) return;
+
+  if (t.id === 'btnOpenClub') {
+    showAuthView(false);
+    return;
+  }
+  if (t.id === 'btnBackPublic') {
+    showPublicView(false);
+    return;
+  }
+  if (t.id === 'closeInquiryModal') {
+    $('#inquiryModal').classList.add('hide');
+    return;
+  }
+  if (t.dataset.ccat) {
+    S.catalogCat = t.dataset.ccat;
+    renderCatalog();
+    return;
+  }
+  if (t.dataset.openInquiry !== undefined) {
+    openInquiryModal(t.dataset.openInquiry, t.dataset.itemTitle || '');
+    return;
+  }
+  if (t.dataset.redeemItem && sb) {
+    const item = (S.catalogItems || []).find(x => String(x.id) === String(t.dataset.redeemItem));
+    if (!item) return;
+    if (!confirm(`¿Canjear "${item.title}" por ${item.noix_cost || 0} NOIX y ${item.ph_cost || 0} PH?`)) return;
+
+    const u = (await sb.auth.getUser()).data.user;
+    if (!u) return;
+    const newNoix = Math.max(0, S.noix - Number(item.noix_cost || 0));
+    const newSp = Math.max(0, S.sp - Number(item.ph_cost || 0));
+
+    const { error: upErr } = await sb.from('profiles').update({
+      noix: newNoix,
+      skill_points: newSp
+    }).eq('id', u.id);
+
+    if (upErr) {
+      toast('Error al canjear: ' + upErr.message);
+      return;
+    }
+
+    await sb.from('catalog_inquiries').insert({
+      item_id: item.id,
+      client_name: S.alias || u.email,
+      contact_info: u.email,
+      inquiry_type: 'canje_puntos',
+      notes: `Canje realizado con puntos (${item.noix_cost || 0} NOIX / ${item.ph_cost || 0} PH)`
+    });
+
+    toast('Canje registrado. Te contactaré pronto.');
+    await loadRemote(u);
+    render();
+    return;
+  }
+
   if (t.dataset.go) {
     document.querySelectorAll('.scr').forEach(s => s.classList.remove('on'));
     $('#s-' + t.dataset.go)?.classList.add('on');
     document.querySelectorAll('nav button').forEach((b, i) => b.classList.toggle('on', b === t));
+    if (t.dataset.go === 'catalog') {
+      await loadCatalog();
+      renderCatalog();
+    }
     if (t.dataset.go === 'admin' && S.isAdmin) {
-      await loadAdmin();
+      await Promise.all([loadAdmin(), loadCatalog()]);
       renderAdmin();
     }
     $('#screens').scrollTop = 0;
@@ -126,12 +223,124 @@ document.addEventListener('click', async e => {
     toast('Misión borrada');
     render();
   }
+  if (t.dataset.cEdit) {
+    S.editingCatalogId = t.dataset.cEdit;
+    renderAdmin();
+  }
+  if (t.id === 'cancelEditCat') {
+    S.editingCatalogId = null;
+    renderAdmin();
+  }
+  if (t.dataset.cDel && sb) {
+    if (!confirm('¿Seguro que quieres borrar esta pieza del catálogo?')) return;
+    const { error } = await sb.from('catalog_items').delete().eq('id', t.dataset.cDel);
+    if (error) { toast('Error al borrar pieza: ' + error.message); return; }
+    if (String(S.editingCatalogId) === String(t.dataset.cDel)) S.editingCatalogId = null;
+    toast('Pieza eliminada');
+    await loadCatalog();
+    render();
+  }
+  if (t.dataset.iqDone && sb) {
+    const { error } = await sb.from('catalog_inquiries').update({ status: 'completed' }).eq('id', t.dataset.iqDone);
+    if (error) { toast('Error: ' + error.message); return; }
+    toast('Encargo marcado como hecho');
+    await loadAdmin();
+    renderAdmin();
+  }
+  if (t.dataset.iqDel && sb) {
+    if (!confirm('¿Seguro que quieres borrar este encargo?')) return;
+    const { error } = await sb.from('catalog_inquiries').delete().eq('id', t.dataset.iqDel);
+    if (error) { toast('Error: ' + error.message); return; }
+    toast('Encargo borrado');
+    await loadAdmin();
+    renderAdmin();
+  }
   if (t.id === 'demoXp') gain(250, 0, 0, 'Bonus demo');
   if (t.id === 'upOk') $('#up').classList.add('hide');
   if (t.id === 'out') logout();
 });
 
 document.addEventListener('submit', async e => {
+  if (e.target.id === 'inquiryForm') {
+    e.preventDefault();
+    const item_id = $('#inqItemId')?.value ? Number($('#inqItemId').value) : null;
+    const client_name = $('#inqName')?.value.trim();
+    const contact_info = $('#inqContact')?.value.trim();
+    const inquiry_type = $('#inqType')?.value || 'encargo';
+    const notes = $('#inqNotes')?.value.trim();
+
+    if (!client_name || !contact_info || !notes) {
+      toast('Completa tu nombre, contacto y detalles');
+      return;
+    }
+
+    if (sb) {
+      const { error } = await sb.from('catalog_inquiries').insert({
+        item_id,
+        client_name,
+        contact_info,
+        inquiry_type,
+        notes
+      });
+      if (error) {
+        toast('Error al enviar solicitud: ' + error.message);
+        return;
+      }
+    }
+
+    $('#inquiryForm').reset();
+    $('#inquiryModal').classList.add('hide');
+    toast('Solicitud enviada. Te responderé pronto.');
+  }
+
+  if (e.target.id === 'catalogItemForm' && sb) {
+    e.preventDefault();
+    const idVal = $('#cId')?.value.trim();
+    const title = $('#cTitle')?.value.trim();
+    const category = $('#cCategory')?.value || 'disenos';
+    const description = $('#cDesc')?.value.trim() || '';
+    const noix_cost = Math.max(0, Number($('#cNoix')?.value || 0));
+    const ph_cost = Math.max(0, Number($('#cPh')?.value || 0));
+    let image_url = $('#cImageUrl')?.value.trim() || null;
+    const file = $('#cImageFile')?.files?.[0];
+
+    if (!title) return;
+
+    if (file) {
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+      const path = `items/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+      const up = await sb.storage.from('catalog').upload(path, file, { upsert: true });
+      if (up.error) {
+        toast('Error al subir imagen: ' + up.error.message);
+        return;
+      }
+      image_url = sb.storage.from('catalog').getPublicUrl(path).data.publicUrl;
+    }
+
+    const payload = {
+      title,
+      category,
+      description,
+      image_url,
+      noix_cost,
+      ph_cost,
+      available: true
+    };
+
+    if (idVal) {
+      const { error } = await sb.from('catalog_items').update(payload).eq('id', idVal);
+      if (error) { toast('Error al actualizar pieza: ' + error.message); return; }
+    } else {
+      const { error } = await sb.from('catalog_items').insert(payload);
+      if (error) { toast('Error al publicar pieza: ' + error.message); return; }
+    }
+
+    S.editingCatalogId = null;
+    toast(idVal ? 'Pieza actualizada' : 'Pieza publicada en el catálogo');
+    await loadCatalog();
+    render();
+  }
+
   if (e.target.id === 'myProfileForm') {
     e.preventDefault();
     const newName = $('#myName')?.value.trim();
@@ -264,7 +473,6 @@ document.addEventListener('submit', async e => {
     const xp = Number($('#gXp')?.value || 0);
     const sp = Number($('#gSp')?.value || 0);
     const noix = Number($('#gNoix')?.value || 0);
-    const reason = $('#gReason')?.value.trim() || 'Ajuste de administrador';
     if (!uid) return;
 
     const target = (S.adminUsers || []).find(u => String(u.id) === String(uid));
@@ -277,18 +485,6 @@ document.addEventListener('submit', async e => {
     if (error) { toast('Error al asignar: ' + error.message); return; }
     toast('Recompensa aplicada');
     await loadAdmin();
-    renderAdmin();
-  }
-
-  if (e.target.id === 'extrasForm') {
-    e.preventDefault();
-    const lines = sel => ($(sel)?.value || '').split('\n').map(x => x.trim()).filter(Boolean);
-    S.extras = {
-      rules: lines('#exRules'),
-      prizes: lines('#exPrizes'),
-      games: lines('#exGames')
-    };
-    toast('Contenido guardado');
     renderAdmin();
   }
 });
@@ -343,14 +539,15 @@ $('#aForm').addEventListener('submit', async e => {
     if (mode === 'login') {
       r = await sb.auth.signInWithPassword({ email: mail, password: pass });
       if (!r.error && r.data.session) {
-        await loadRemote(r.data.session.user);
-        enter();
+        const ok = await loadRemote(r.data.session.user);
+        if (ok) enter();
+        else showAuthView(true);
       }
     } else if (mode === 'reg') {
       r = await sb.auth.signUp({ email: mail, password: pass, options: { data: { alias } } });
-      if (!r.error && !r.data.session) {
+      if (!r.error) {
         err.style.color = 'var(--ok)';
-        err.textContent = 'Ficha creada. Revisa tu correo para confirmarla.';
+        err.textContent = 'Ficha creada. Queda pendiente de aprobación por el estudio.';
       }
     } else if (mode === 'rec') {
       r = await sb.auth.resetPasswordForEmail(mail, { redirectTo: location.href.split('#')[0] });
@@ -379,95 +576,20 @@ async function loadRemote(user) {
 
   try {
     const p = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
-    if (p.data) {
-      S.alias = p.data.username || S.alias;
-      S.avatarUrl = p.data.avatar_url || '';
-      S.manualRank = p.data.rank_override ?? null;
-      S.xp = p.data.xp || 0;
-      S.sp = p.data.skill_points || 0;
-      S.noix = p.data.noix || 0;
-      S.isAdmin = p.data.is_admin === true;
+    if (!p.data) return false;
+
+    const status = norm(p.data.access_status);
+    S.alias = p.data.username || S.alias;
+    S.avatarUrl = p.data.avatar_url || '';
+    S.manualRank = p.data.rank_override ?? null;
+    S.xp = p.data.xp || 0;
+    S.sp = p.data.skill_points || 0;
+    S.noix = p.data.noix || 0;
+    S.isAdmin = p.data.is_admin === true;
+
+    if (status !== 'approved' && !S.isAdmin) {
+      return false;
     }
 
     const [m, rq, lg] = await Promise.all([
-      sb.from('missions').select('*').eq('active', true).order('id'),
-      sb.from('mission_requests').select('mission_id,status').eq('user_id', user.id),
-      sb.from('ledger').select('resource,amount,reason,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(20)
-    ]);
-
-    const reqs = rq.data || [];
-
-    S.missions = (m.data || []).map(x => {
-      const mine = reqs.filter(r => r.mission_id === x.id);
-      const ok = mine.filter(r => r.status === 'approved').length;
-      const pend = mine.some(r => r.status === 'pending');
-
-      return {
-        id: x.id,
-        cat: Math.max(0, CATKEYS.indexOf(x.category)),
-        name: x.title || 'Misión',
-        desc: x.description || '',
-        xp: x.xp_reward || 0,
-        sp: x.skill_points || 0,
-        noix: x.noix || 0,
-        state: ok >= (x.max_per_user || 1) ? 'completada' : pend ? 'pendiente' : 'disponible'
-      };
-    });
-
-    S.log = (lg.data || []).map(l => ({
-      t: l.reason,
-      d: (l.amount > 0 ? '+' : '') + l.amount + ' ' + ({ xp: 'XP', skill_points: 'PH', noix: 'NOIX' }[l.resource] || '')
-    }));
-
-    if (S.isAdmin) await loadAdmin();
-  } catch (x) {
-    toast('No se pudieron leer los datos');
-  }
-}
-
-function enter() {
-  $('#auth').classList.add('hide');
-  $('#app').classList.remove('hide');
-  render();
-}
-
-async function logout() {
-  if (sb) await sb.auth.signOut();
-  location.reload();
-}
-
-/* ============ ARRANQUE ============ */
-(async function init() {
-  $('#app').classList.add('hide');
-  $('#auth').classList.remove('hide');
-  setMode('login');
-
-  if (DEMO) {
-    $('#demoNote').classList.remove('hide');
-    return;
-  }
-
-  sb.auth.onAuthStateChange(ev => {
-    if (ev === 'PASSWORD_RECOVERY') {
-      $('#app').classList.add('hide');
-      $('#auth').classList.remove('hide');
-      setMode('new');
-    }
-    if (ev === 'SIGNED_OUT') {
-      $('#app').classList.add('hide');
-      $('#auth').classList.remove('hide');
-      setMode('login');
-    }
-  });
-
-  const { data, error } = await sb.auth.getSession();
-  if (error || !data.session) {
-    $('#app').classList.add('hide');
-    $('#auth').classList.remove('hide');
-    setMode('login');
-    return;
-  }
-
-  await loadRemote(data.session.user);
-  enter();
-})();
+      sb.from('missions').select('*').eq('active', true).order(
