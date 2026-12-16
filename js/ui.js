@@ -6,6 +6,19 @@ const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({
 const norm = v => String(v || 'pending').trim().toLowerCase();
 const done = () => S.missions.filter(m => m.state === 'completada').length;
 
+const CATALOG_CATS = [
+  ['all', 'TODO'],
+  ['disenos', 'DISEÑOS DISPONIBLES'],
+  ['tatuajes', 'TATUAJES HECHOS'],
+  ['arte', 'MI ARTE'],
+  ['grabados', 'GRABADOS Y ENCARGOS']
+];
+
+function catalogCatLabel(key) {
+  const found = CATALOG_CATS.find(([k]) => k === key);
+  return found ? found[1] : String(key || '').toUpperCase();
+}
+
 function getRankIdxFor(xp, completedCount, manualRank = null) {
   if (manualRank !== null && manualRank !== undefined && manualRank !== '') {
     const idx = Number(manualRank);
@@ -38,8 +51,73 @@ function toast(t) {
   toast.t = setTimeout(() => e.classList.remove('on'), 2600);
 }
 
-/* ============ RENDER ============ */
+/* ============ RENDER CATÁLOGO (PÚBLICO Y PRIVADO) ============ */
+function buildCatalogHTML(isMember = false) {
+  const activeCat = S.catalogCat || 'all';
+  const items = (S.catalogItems || []).filter(item =>
+    activeCat === 'all' ? true : item.category === activeCat
+  );
+
+  const tabsHtml = CATALOG_CATS.map(([k, lbl]) =>
+    `<button type="button" class="${activeCat === k ? 'on' : ''}" data-ccat="${esc(k)}">${esc(lbl)}</button>`
+  ).join('');
+
+  const cardsHtml = items.length ? items.map(item => {
+    const hasPoints = Number(item.noix_cost || 0) > 0 || Number(item.ph_cost || 0) > 0;
+    const costBadges = hasPoints
+      ? `<div class="rw">${Number(item.noix_cost || 0) > 0 ? `<span class="nx">${Number(item.noix_cost)} NOIX</span>` : ''}${Number(item.ph_cost || 0) > 0 ? `<span class="sp">${Number(item.ph_cost)} PH</span>` : ''}</div>`
+      : '';
+
+    const canRedeem = isMember && hasPoints &&
+      S.noix >= Number(item.noix_cost || 0) &&
+      S.sp >= Number(item.ph_cost || 0);
+
+    const redeemBtn = isMember && hasPoints
+      ? `<button class="btn sm ${canRedeem ? 'ok' : ''}" type="button" data-redeem-item="${esc(item.id)}" ${canRedeem ? '' : 'disabled'}>${canRedeem ? 'CANJEAR CON PUNTOS' : 'PUNTOS INSUFICIENTES'}</button>`
+      : '';
+
+    return `<div class="panel cat-card">
+      <div>
+        ${item.image_url ? `<img class="cat-img" src="${esc(item.image_url)}" alt="${esc(item.title)}">` : ''}
+        <div class="row" style="margin-top:8px">
+          <span class="tag" style="margin:0">${esc(catalogCatLabel(item.category))}</span>
+        </div>
+        <h3 style="font-size:17px;margin-top:6px">${esc(item.title)}</h3>
+        ${item.description ? `<p class="mu" style="margin-top:4px">${esc(item.description)}</p>` : ''}
+        ${costBadges}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
+        ${redeemBtn}
+        <button class="btn sm" type="button" data-open-inquiry="${esc(item.id)}" data-item-title="${esc(item.title)}">SOLICITAR / ENCARGAR</button>
+      </div>
+    </div>`;
+  }).join('') : '<div class="panel mu">Todavía no hay piezas publicadas en esta categoría.</div>';
+
+  return `
+    <div class="panel">
+      <div class="row">
+        <div>
+          <div class="tag" style="margin:0">PORTFOLIO & TIENDA DE ESTUDIO</div>
+          <h2 style="font-size:20px;margin-top:4px">GALERÍA DE PIEZAS Y DISEÑOS</h2>
+        </div>
+        <button class="btn sm ok" type="button" data-open-inquiry="">ENCARGO A MEDIDA</button>
+      </div>
+      <div class="tabs" style="margin-top:12px">${tabsHtml}</div>
+    </div>
+    <div class="cat-grid">${cardsHtml}</div>`;
+}
+
+function renderCatalog() {
+  const pubTarget = $('#s-catalog-pub');
+  if (pubTarget) pubTarget.innerHTML = buildCatalogHTML(false);
+  const appTarget = $('#s-catalog');
+  if (appTarget) appTarget.innerHTML = buildCatalogHTML(true);
+}
+
+/* ============ RENDER APP PRIVADA ============ */
 function render() {
+  renderCatalog();
+
   const adminNav = $('#adminNav');
   if (adminNav) adminNav.classList.toggle('hide', !S.isAdmin);
   if (!S.isAdmin && $('#s-admin')?.classList.contains('on')) {
@@ -126,7 +204,7 @@ function renderAdmin() {
     ['access', 'ACCESO'],
     ['grants', 'XP / NOIX'],
     ['missions', 'MISIONES'],
-    ['extras', 'REGLAS / PREMIOS / JUEGOS']
+    ['catalog', 'CATÁLOGO / ENCARGOS']
   ].map(([k, lbl]) =>
     `<button class="${S.adminTab === k ? 'on' : ''}" data-atab="${k}">${esc(lbl)}</button>`
   ).join('');
@@ -309,88 +387,4 @@ function renderAdmin() {
             <input id="mTitle" type="text" value="${editing ? esc(editing.name) : ''}" required>
           </label>
           <label>Descripción
-            <input id="mDesc" type="text" value="${editing ? esc(editing.desc) : ''}">
-          </label>
-          <div class="res" style="margin-top:10px">
-            <label style="margin-top:0">Categoría
-              <select id="mCat">
-                ${CATS.map((c, idx) => `<option value="${idx}" ${editing && editing.cat === idx ? 'selected' : ''}>${esc(c)}</option>`).join('')}
-              </select>
-            </label>
-            <label style="margin-top:0">XP
-              <input id="mXp" type="number" value="${editing ? esc(editing.xp) : '50'}">
-            </label>
-            <label style="margin-top:0">PH / NOIX
-              <div style="display:flex;gap:6px;margin-top:5px">
-                <input id="mSp" type="number" style="margin-top:0" value="${editing ? esc(editing.sp) : '0'}" title="PH">
-                <input id="mNoix" type="number" style="margin-top:0" value="${editing ? esc(editing.noix) : '0'}" title="NOIX">
-              </div>
-            </label>
-          </div>
-          <div class="adm-acts" style="margin-top:14px">
-            <button class="btn sm ok" type="submit">${editing ? 'GUARDAR CAMBIOS' : 'CREAR MISIÓN'}</button>
-            ${editing ? '<button class="btn sm" type="button" id="cancelEditM">CANCELAR</button>' : ''}
-          </div>
-        </form>
-      </div>
-
-      <div class="panel">
-        <div class="tag">MISIONES EXISTENTES</div>
-        ${(S.missions || []).length ? S.missions.map(m => `
-          <div class="adm-row">
-            <div>
-              <div><strong>${esc(m.name)}</strong> <span class="st disponible">${esc(CATS[m.cat] || '')}</span></div>
-              <div class="mu">+${esc(m.xp)} XP · +${esc(m.sp)} PH · +${esc(m.noix)} NOIX</div>
-            </div>
-            <div class="adm-acts">
-              <button class="btn sm" data-m-edit="${esc(m.id)}">EDITAR</button>
-              <button class="btn sm bad" data-m-del="${esc(m.id)}">BORRAR</button>
-            </div>
-          </div>
-        `).join('') : '<div class="mu">No hay misiones creadas.</div>'}
-      </div>`;
-  }
-
-  if (S.adminTab === 'extras') {
-    body = `
-      <div class="panel">
-        <div class="tag">REGLAS, PREMIOS Y JUEGOS (UNA LÍNEA POR ELEMENTO)</div>
-        <form id="extrasForm">
-          <label>Reglas
-            <textarea id="exRules" rows="4" style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px;font:500 15px Rajdhani">${esc((S.extras?.rules || []).join('\n'))}</textarea>
-          </label>
-          <label>Premios
-            <textarea id="exPrizes" rows="4" style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px;font:500 15px Rajdhani">${esc((S.extras?.prizes || []).join('\n'))}</textarea>
-          </label>
-          <label>Juegos / Eventos
-            <textarea id="exGames" rows="4" style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px;font:500 15px Rajdhani">${esc((S.extras?.games || []).join('\n'))}</textarea>
-          </label>
-          <button class="btn sm ok" type="submit" style="margin-top:14px">GUARDAR CONTENIDO</button>
-        </form>
-      </div>`;
-  }
-
-  el.innerHTML = `
-    <div class="panel">
-      <div class="tabs">${tabs}</div>
-    </div>
-    ${body}`;
-}
-
-function celebrate(r) {
-  const u = $('#up');
-  u.innerHTML = `<div><div class="tag">ASCENSO DE RANGO</div><div class="big">${r.k}</div><h2 style="color:var(--go)">${esc(r.n)}</h2><p class="mu" style="margin:10px 0 20px">Has desbloqueado nuevos beneficios.</p><button class="btn" id="upOk">CONTINUAR</button></div>`;
-  u.classList.remove('hide');
-  $('#upOk').focus();
-}
-
-function gain(xp, sp, noix, why) {
-  const before = rankIdx();
-  S.xp += xp;
-  S.sp += sp;
-  S.noix += noix;
-  S.log.unshift({ t: why, d: '+' + [xp && xp + ' XP', sp && sp + ' PH', noix && noix + ' NOIX'].filter(Boolean).join(' ') });
-  render();
-  toast('+' + xp + ' XP');
-  if (rankIdx() > before) celebrate(RANKS[rankIdx()]);
-}
+   
