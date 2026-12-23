@@ -147,6 +147,12 @@ function render() {
 
   const ri = rankIdx(), cur = RANKS[ri], nxt = RANKS[ri + 1];
   const pct = nxt ? Math.min(100, Math.max(0, (S.xp - cur.xp) / (nxt.xp - cur.xp) * 100)) : 100;
+
+  const sideRankLine = $('#sideRankLine');
+  if (sideRankLine) {
+    sideRankLine.textContent = `Rango ${cur.k} · Nv.${level()} · ${S.xp} XP`;
+  }
+
   const resHTML = `<div class="res">
     <div class="panel"><b class="xp">${S.xp}</b><small>XP</small></div>
     <div class="panel"><b class="sp">${S.sp}</b><small>PUNTOS HAB.</small></div>
@@ -160,19 +166,54 @@ function render() {
 
   const feat = S.missions.filter(m => m.state === 'disponible').slice(0, 2);
   const ev = S.missions.find(m => m.cat === 3 && m.state === 'disponible');
+  const recentPieces = (S.catalogItems || []).slice(0, 3);
 
   $('#s-home').innerHTML = `
-    <div class="panel"><div class="tag">CENTRO DE OPERACIONES</div>
-     <div class="id">${avatarHtml(S.alias, S.avatarUrl)}
-      <div style="flex:1"><div class="mu">Bienvenido de nuevo</div><h2 style="font-size:20px">${esc(S.alias)}</h2>
-      <div class="mu">Nivel ${level()} · ${esc(cur.n)}</div></div><div class="rk">${cur.k}</div></div>
-     <div class="row" style="margin-top:14px"><span class="mu">${nxt ? `Hacia el rango ${nxt.k}` : 'Rango máximo'}</span><span class="xp orb" style="font-size:12px">${S.xp}${nxt ? ' / ' + nxt.xp : ''} XP</span></div>
-     <div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div></div>
-    ${resHTML}
-    ${ev ? `<div class="panel red"><div class="tag">ALERTA · EVENTO ACTIVO</div><h3 style="font-size:16px">${esc(ev.name)}</h3><p class="mu">${esc(ev.desc)}</p></div>` : ''}
-    <div class="tag" style="margin:4px 0 -4px">MISIONES DESTACADAS</div>
-    ${feat.length ? feat.map(mCard).join('') : '<div class="panel mu">No hay misiones disponibles ahora mismo. Vuelve pronto.</div>'}
-    <div class="panel"><div class="tag">ÚLTIMA ACTIVIDAD</div>${S.log.length ? S.log.slice(0, 3).map(l => `<div class="row mu"><span>${esc(l.t)}</span><span>${esc(l.d)}</span></div>`).join('') : '<span class="mu">Todavía no hay actividad. Completa tu primera misión.</span>'}</div>`;
+    <div class="home-grid">
+      <div class="home-main">
+        <div class="panel">
+          <div class="tag">CENTRO DE OPERACIONES</div>
+          <div class="id">
+            ${avatarHtml(S.alias, S.avatarUrl)}
+            <div style="flex:1">
+              <div class="mu">Bienvenido de nuevo</div>
+              <h2 style="font-size:20px">${esc(S.alias)}</h2>
+              <div class="mu">Nivel ${level()} · ${esc(cur.n)}</div>
+            </div>
+            <div class="rk">${cur.k}</div>
+          </div>
+          <div class="row" style="margin-top:14px">
+            <span class="mu">${nxt ? `Hacia el rango ${nxt.k}` : 'Rango máximo'}</span>
+            <span class="xp orb" style="font-size:12px">${S.xp}${nxt ? ' / ' + nxt.xp : ''} XP</span>
+          </div>
+          <div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div>
+        </div>
+        ${resHTML}
+        ${ev ? `<div class="panel red"><div class="tag">ALERTA · EVENTO ACTIVO</div><h3 style="font-size:16px">${esc(ev.name)}</h3><p class="mu">${esc(ev.desc)}</p></div>` : ''}
+        <div class="tag" style="margin:4px 0 -4px">MISIONES DESTACADAS</div>
+        ${feat.length ? feat.map(mCard).join('') : '<div class="panel mu">No hay misiones disponibles ahora mismo. Vuelve pronto.</div>'}
+      </div>
+
+      <aside class="home-side">
+        <div class="panel">
+          <div class="tag">ÚLTIMA ACTIVIDAD</div>
+          ${S.log.length ? S.log.slice(0, 4).map(l => `<div class="row mu"><span>${esc(l.t)}</span><span>${esc(l.d)}</span></div>`).join('') : '<span class="mu">Todavía no hay actividad. Completa tu primera misión.</span>'}
+        </div>
+        <div class="panel">
+          <div class="tag">PIEZAS DESTACADAS</div>
+          ${recentPieces.length ? recentPieces.map(item => {
+            const img = safeUrl(item.image_url);
+            return `<div class="row" style="margin-top:8px;gap:10px;align-items:center">
+              ${img ? `<img src="${esc(img)}" alt="${esc(item.title)}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">` : ''}
+              <div style="flex:1;min-width:0">
+                <div style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(item.title)}</div>
+                <div class="mu" style="font-size:12px">${esc(catalogCatLabel(item.category))}</div>
+              </div>
+            </div>`;
+          }).join('') : '<span class="mu">Sin piezas recientes.</span>'}
+        </div>
+      </aside>
+    </div>`;
 
   $('#s-miss').innerHTML = `
     <div class="tabs" role="tablist">${CATS.map((c, i) => `<button role="tab" class="${i === S.cat ? 'on' : ''}" data-cat="${i}">${c.toUpperCase()}</button>`).join('')}</div>
