@@ -1,74 +1,15 @@
-const $ = s => document.querySelector(s);
-const norm = v => String(v || '').trim().toLowerCase();
-
-const CATS = ['Diarias', 'Semanales', 'Estudio', 'Eventos', 'Especiales'];
-const CATKEYS = ['diaria', 'semanal', 'estudio', 'evento', 'especial'];
-const RANKS = [
-  { r: 'E', xp: 0, perks: ['Acceso al catálogo y encargos'] },
-  { r: 'D', xp: 300, perks: ['Prioridad en encuestas del club'] },
-  { r: 'C', xp: 800, perks: ['Descuento base en piezas seleccionadas'] },
-  { r: 'B', xp: 1600, perks: ['Acceso anticipado a flash drops'] },
-  { r: 'A', xp: 3000, perks: ['Reserva preferente de cita'] },
-  { r: 'S', xp: 5000, perks: ['Trato VIP y piezas exclusivas'] }
-];
-
 const DEMO = false;
-const sb = (typeof SUPABASE_URL !== 'undefined' && typeof SUPABASE_ANON_KEY !== 'undefined' && window.supabase)
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
-
-const S = {
-  alias: 'Cazador',
-  avatarUrl: '',
-  manualRank: null,
-  xp: 0,
-  sp: 0,
-  noix: 0,
-  isAdmin: false,
-  cat: 0,
-  open: null,
-  adminTab: 'access',
-  editUserId: null,
-  editingMissionId: null,
-  editingCatalogId: null,
-  catalogCat: 'all',
-  catalogItems: [],
-  catalogInquiries: [],
-  adminUsers: [],
-  pendingRequests: [],
-  missions: [],
-  log: []
-};
-
-let toastTimer = null;
-function toast(msg) {
-  const el = $('#toast');
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add('on');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('on'), 2800);
-}
-
-function rankOf(xp) {
-  if (S.manualRank) return S.manualRank;
-  let cur = RANKS[0].r;
-  for (const item of RANKS) {
-    if (Number(xp || 0) >= item.xp) cur = item.r;
-  }
-  return cur;
-}
 
 function gain(xp = 0, sp = 0, noix = 0, label = '') {
-  const prevRank = rankOf(S.xp);
+  const prevRank = rankIdx();
   S.xp = Number(S.xp || 0) + Number(xp || 0);
   S.sp = Number(S.sp || 0) + Number(sp || 0);
   S.noix = Number(S.noix || 0) + Number(noix || 0);
-  const nextRank = rankOf(S.xp);
+  const nextRank = rankIdx();
   render();
   toast(label ? `${label}: +${xp} XP` : `+${xp} XP`);
   if (prevRank !== nextRank && $('#up')) {
-    $('#up').innerHTML = `<div class="panel"><div class="tag">NUEVO RANGO</div><div class="big">${nextRank}</div><button class="btn" id="upOk" type="button">CONTINUAR</button></div>`;
+    $('#up').innerHTML = `<div class="panel"><div class="tag">NUEVO RANGO</div><div class="big">${RANKS[nextRank].k}</div><button class="btn" id="upOk" type="button">CONTINUAR</button></div>`;
     $('#up').classList.remove('hide');
   }
 }
@@ -85,15 +26,6 @@ async function logout() {
   if (sb) await sb.auth.signOut();
   S.isAdmin = false;
   showAuthView(false);
-}
-
-function render() {
-  if (typeof renderCatalog === 'function') renderCatalog();
-  if (typeof renderHome === 'function') renderHome();
-  if (typeof renderMissions === 'function') renderMissions();
-  if (typeof renderRanks === 'function') renderRanks();
-  if (typeof renderProfile === 'function') renderProfile();
-  if (S.isAdmin && typeof renderAdmin === 'function') renderAdmin();
 }
 
 /* ============ CARGA CATÁLOGO Y ADMIN ============ */
@@ -675,7 +607,10 @@ async function loadRemote(user) {
 
   try {
     const p = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
-    if (!p.data) return false;
+    if (!p.data) {
+      await sb.auth.signOut();
+      return false;
+    }
 
     const access = typeof resolveAccess === 'function'
       ? await resolveAccess(sb, user, p.data)
@@ -694,6 +629,7 @@ async function loadRemote(user) {
     S.isAdmin = Boolean(access.isAdmin);
 
     if (!access.allowed) {
+      await sb.auth.signOut();
       return false;
     }
 
