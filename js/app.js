@@ -425,6 +425,35 @@ document.addEventListener('submit', async e => {
     render();
   }
 
+  if (e.target.id === 'changePasswordForm') {
+    e.preventDefault();
+    const pass = ($('#newPass')?.value || '').trim();
+    const confirmPass = ($('#newPassConfirm')?.value || '').trim();
+
+    if (pass.length < 6) {
+      toast('La contraseña necesita al menos 6 caracteres');
+      return;
+    }
+    if (pass !== confirmPass) {
+      toast('Las contraseñas no coinciden');
+      return;
+    }
+    if (!sb) {
+      toast('No hay sesión activa con Supabase');
+      return;
+    }
+
+    const { error } = await sb.auth.updateUser({ password: pass });
+    if (error) {
+      toast('Error al cambiar contraseña: ' + error.message);
+      return;
+    }
+
+    $('#newPass').value = '';
+    $('#newPassConfirm').value = '';
+    toast('Contraseña actualizada');
+  }
+
   if (e.target.id === 'editProfileForm' && sb) {
     e.preventDefault();
     const uid = $('#epUser')?.value;
