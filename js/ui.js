@@ -34,11 +34,28 @@ function getRankIdxFor(xp, completedCount, manualRank = null) {
 const rankIdx = () => getRankIdxFor(S.xp, done(), S.manualRank);
 const level = () => Math.floor(S.xp / 250) + 1;
 
+function safeUrl(u) {
+  const s = String(u || '').trim();
+  return /^https?:\/\//i.test(s) ? s : '';
+}
+
+function getAvatarPreset(avatarUrl) {
+  const raw = String(avatarUrl || '').trim();
+  if (!raw.startsWith('avatar:')) return null;
+  const id = raw.slice('avatar:'.length);
+  return (typeof AVATARS !== 'undefined' ? AVATARS : []).find(a => a.id === id) || null;
+}
+
 function avatarHtml(alias, avatarUrl, extraStyle = '') {
-  const initial = esc((alias || 'C')[0] || 'C').toUpperCase();
-  if (avatarUrl) {
-    return `<div class="av" style="overflow:hidden;padding:0;${extraStyle}"><img src="${esc(avatarUrl)}" alt="${esc(alias || 'Avatar')}" style="width:100%;height:100%;object-fit:cover;display:block"></div>`;
+  const preset = getAvatarPreset(avatarUrl);
+  if (preset) {
+    return `<div class="av" title="${esc(preset.label)}" style="padding:10px;${extraStyle}">${preset.svg}</div>`;
   }
+  const safe = safeUrl(avatarUrl);
+  if (safe) {
+    return `<div class="av" style="overflow:hidden;padding:0;${extraStyle}"><img src="${esc(safe)}" alt="${esc(alias || 'Avatar')}" style="width:100%;height:100%;object-fit:cover;display:block"></div>`;
+  }
+  const initial = esc((alias || 'C')[0] || 'C').toUpperCase();
   return `<div class="av" style="${extraStyle}">${initial}</div>`;
 }
 
