@@ -378,7 +378,7 @@ function renderAdmin() {
       ? S.missions.find(m => String(m.id) === String(S.editingMissionId))
       : null;
 
-    body = `
+   body = `
       <div class="panel">
         <div class="tag">${editing ? 'EDITAR MISIÓN' : 'NUEVA MISIÓN'}</div>
         <form id="missForm">
@@ -387,4 +387,47 @@ function renderAdmin() {
             <input id="mTitle" type="text" value="${editing ? esc(editing.name) : ''}" required>
           </label>
           <label>Descripción
-   
+            <input id="mDesc" type="text" value="${editing ? esc(editing.desc || '') : ''}">
+          </label>
+          <div class="res" style="margin-top:10px">
+            <label style="margin-top:0">Categoría
+              <select id="mCat">
+                ${CATS.map((c, idx) => `<option value="${idx}" ${editing && editing.cat === idx ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+              </select>
+            </label>
+            <label style="margin-top:0">XP
+              <input id="mXp" type="number" value="${editing ? esc(editing.xp) : '50'}">
+            </label>
+            <label style="margin-top:0">PH / NOIX
+              <div style="display:flex;gap:6px;margin-top:5px">
+                <input id="mSp" type="number" style="margin-top:0" value="${editing ? esc(editing.sp) : '0'}" title="PH">
+                <input id="mNoix" type="number" style="margin-top:0" value="${editing ? esc(editing.noix) : '0'}" title="NOIX">
+              </div>
+            </label>
+          </div>
+          <div class="adm-acts" style="margin-top:14px">
+            <button class="btn sm ok" type="submit">${editing ? 'GUARDAR CAMBIOS' : 'CREAR MISIÓN'}</button>
+            ${editing ? '<button class="btn sm" type="button" id="cancelEditM">CANCELAR</button>' : ''}
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="tag">MISIONES EXISTENTES</div>
+        ${(S.missions || []).length ? S.missions.map(m => `
+          <div class="adm-row">
+            <div>
+              <div><strong>${esc(m.name)}</strong> <span class="st disponible">${esc(CATS[m.cat] || '')}</span></div>
+              <div class="mu">+${esc(m.xp)} XP · +${esc(m.sp)} PH · +${esc(m.noix)} NOIX</div>
+            </div>
+            <div class="adm-acts">
+              <button class="btn sm" data-edit-m="${esc(m.id)}">EDITAR</button>
+            </div>
+          </div>
+        `).join('') : '<div class="mu">No hay misiones creadas.</div>'}
+      </div>`;
+  }
+
+  const el = $('#s-admin');
+  if (el) el.innerHTML = body;
+}
