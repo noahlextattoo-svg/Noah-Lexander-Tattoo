@@ -93,18 +93,27 @@ function missionCardHtml(m) {
   const isDone = st === 'completada' || st === 'completed' || st === 'approved';
   const isPending = st === 'pendiente' || st === 'pending';
 
+  let badge = `<span class="st" style="background:rgba(168,85,247,.18);border:1px solid rgba(168,85,247,.45);color:#fff;">DISPONIBLE</span>`;
   let actionBtn = `<button class="btn sm ok" type="button" data-ask="${esc(m.id)}">SOLICITAR</button>`;
-  if (isDone) actionBtn = `<span class="st completada">COMPLETADA</span>`;
-  else if (isPending) actionBtn = `<span class="st pending">PENDIENTE</span>`;
+  if (isDone) {
+    badge = `<span class="st completada">COMPLETADA</span>`;
+    actionBtn = '';
+  } else if (isPending) {
+    badge = `<span class="st pending">PENDIENTE</span>`;
+    actionBtn = '';
+  }
 
   return `
     <div class="panel">
-      <div class="row">
+      <div class="row" style="gap:10px;align-items:flex-start;">
         <div>
-          <strong class="orb">${esc(m.name || m.title || 'Misión')}</strong>
-          <div class="mu" style="margin-top:4px;">${esc(m.desc || m.description || '')}</div>
+          <strong class="orb" style="font-size:18px;">${esc(m.name || m.title || 'Misión')}</strong>
+          <div class="mu" style="margin-top:6px;font-size:15px;">${esc(m.desc || m.description || '')}</div>
         </div>
-        ${actionBtn}
+        <div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
+          ${badge}
+          ${actionBtn}
+        </div>
       </div>
       <div class="rw" style="margin-top:10px;">
         ${Number(m.xp || 0) ? `<span class="st xp">+${Number(m.xp)} XP</span>` : ''}
@@ -128,8 +137,25 @@ function renderHome() {
     ? Math.max(0, Math.min(100, ((xp - Number(rank.min || 0)) / Math.max(1, Number(next.min || 1) - Number(rank.min || 0))) * 100))
     : 100;
 
-  const missions = Array.isArray(S.missions) ? S.missions : [];
-  const featured = missions.slice(0, 3);
+  const allMissions = Array.isArray(S.missions) ? S.missions : [];
+  const featured = allMissions.slice(0, 3);
+
+  const catNames = (typeof CATS !== 'undefined' && Array.isArray(CATS) && CATS.length)
+    ? CATS
+    : ['DIARIAS', 'SEMANALES', 'EVENTOS', 'SECRETAS', 'LOGROS', 'COMUNIDAD'];
+  const catKeys = (typeof CATKEYS !== 'undefined' && Array.isArray(CATKEYS) && CATKEYS.length)
+    ? CATKEYS
+    : ['diaria', 'semanal', 'evento', 'secreta', 'logro', 'comunidad'];
+
+  const activeCat = Number(S.cat || 0);
+  const activeKey = catKeys[activeCat] || 'diaria';
+  const activeMissions = allMissions.filter(m => {
+    const mCat = Number(m.cat ?? -1);
+    const mKey = norm(m.category || '');
+    return mCat === activeCat || mKey === activeKey;
+  });
+
+  const logs = Array.isArray(S.log) ? S.log : [];
 
   box.innerHTML = `
     <div class="panel">
@@ -138,9 +164,9 @@ function renderHome() {
         <div class="id">
           ${renderAvatarHtml(S.avatarUrl, S.alias)}
           <div>
-            <div class="mu" style="font-size:14px;">Bienvenido de nuevo</div>
-            <h2 style="margin:2px 0;font-size:22px;">${esc(S.alias || 'Cazador')}</h2>
-            <div class="mu" style="font-size:15px;">Nivel ${lvl} · ${esc(rank.name || `Rango ${rank.k}`)}</div>
+            <div class="mu" style="font-size:15px;">Bienvenido de nuevo</div>
+            <h2 style="margin:2px 0;font-size:24px;">${esc(S.alias || 'Cazador')}</h2>
+            <div class="mu" style="font-size:16px;">Nivel ${lvl} · ${esc(rank.name || `Rango ${rank.k}`)}</div>
           </div>
         </div>
         <div class="rk">${esc(rank.k)}</div>
@@ -160,7 +186,44 @@ function renderHome() {
 
     <div class="tag" style="margin:18px 0 10px;">MISIONES DESTACADAS</div>
     <div class="ms">
-      ${featured.length ? featured.map(missionCardHtml).join('') : `<div class="panel"><p class="mu">No hay misiones destacadas todavía.</p></div>`}
+      ${featured.length ? featured.map(missionCardHtml).join('') : `<div class="panel"><p class="mu" style="margin:0;">No hay misiones destacadas todavía.</p></div>`}
+    </div>
+
+    <div class="panel" style="margin-top:16px;">
+      <div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:10px;">
+        <div class="tag" style="margin:0;">MISIONES ACTIVAS</div>
+        <div class="tabs" style="flex-wrap:wrap;">
+          ${catNames.map((name, i) => `
+            <button type="button" data-cat="${i}" class="${i === activeCat ? 'on' : ''}">${esc(String(name).toUpperCase())}</button>
+          `).join('')}
+        </div>
+      </div>
+      <div class="ms">
+        ${activeMissions.length
+          ? activeMissions.map(missionCardHtml).join('')
+          : `<p class="mu" style="margin:0;">No hay misiones en esta categoría todavía.</p>`}
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px;">
+      <div class="tag">ACCESOS RÁPIDOS</div>
+      <div class="adm-acts" style="margin-top:8px;">
+        <button class="btn sm ok" type="button" data-go="catalog">VER CATÁLOGO</button>
+        <button class="btn sm" type="button" data-open-inquiry="">ENCARGO A MEDIDA</button>
+        ${typeof DEMO !== 'undefined' && DEMO ? `<button class="btn sm" type="button" id="demoXp">+250 XP DEMO</button>` : ''}
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px;">
+      <div class="tag">REGISTRO</div>
+      ${logs.length ? logs.slice(0, 12).map(entry => `
+        <div class="adm-row">
+          <div>
+            <strong>${esc(entry.title || entry.action || entry.message || 'Actividad')}</strong>
+            <div class="mu">${esc(entry.detail || entry.notes || '')}</div>
+          </div>
+        </div>
+      `).join('') : `<p class="mu" style="margin:0;">Sin actividad reciente.</p>`}
     </div>
   `;
 }
@@ -171,11 +234,11 @@ function renderMissionsScreen() {
 
   const catNames = (typeof CATS !== 'undefined' && Array.isArray(CATS) && CATS.length)
     ? CATS
-    : ['DIARIAS', 'SEMANALES', 'SECRETAS', 'EVENTOS', 'LOGROS', 'COMUNIDAD'];
+    : ['DIARIAS', 'SEMANALES', 'EVENTOS', 'SECRETAS', 'LOGROS', 'COMUNIDAD'];
 
   const catKeys = (typeof CATKEYS !== 'undefined' && Array.isArray(CATKEYS) && CATKEYS.length)
     ? CATKEYS
-    : ['diaria', 'semanal', 'secreta', 'evento', 'logro', 'comunidad'];
+    : ['diaria', 'semanal', 'evento', 'secreta', 'logro', 'comunidad'];
 
   const activeCat = Number(S.cat || 0);
   const activeKey = catKeys[activeCat] || 'diaria';
