@@ -13,6 +13,18 @@
   --mu: #a59ec4;
 }
 
+.hide {
+  display: none !important;
+}
+
+.scr {
+  display: none;
+}
+
+.scr.on {
+  display: block;
+}
+
 body {
   background:
     radial-gradient(circle at 18% 12%, rgba(168, 85, 247, 0.22), transparent 42%),
