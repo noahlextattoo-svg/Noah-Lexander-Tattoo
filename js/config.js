@@ -23,6 +23,12 @@ const RANKS = [
   { k: 'S', r: 'S', n: 'Leyenda',    xp: 7000, ms: 20, perks: ['Rango máximo', 'Beneficios exclusivos'] }
 ];
 
+const AVATARS = [
+  { id: 'vanguard', label: 'Vanguardia', svg: '<svg viewBox="0 0 64 64"><polygon points="32,4 58,19 58,45 32,60 6,45 6,19" fill="none" stroke="#22e6ff" stroke-width="3"/><circle cx="32" cy="32" r="10" fill="#22e6ff"/></svg>' },
+  { id: 'shadow',   label: 'Sombra',     svg: '<svg viewBox="0 0 64 64"><polygon points="32,6 56,54 8,54" fill="none" stroke="#a368ff" stroke-width="3"/><line x1="32" y1="20" x2="32" y2="46" stroke="#22e6ff" stroke-width="3"/></svg>' },
+  { id: 'crown',    label: 'Soberano',   svg: '<svg viewBox="0 0 64 64"><rect x="12" y="12" width="40" height="40" rx="6" fill="none" stroke="#ffc857" stroke-width="3"/><path d="M20 38 L32 20 L44 38 Z" fill="#ffc857"/></svg>' }
+];
+
 const CATS = ['Diarias', 'Semanales', 'Secretas', 'Eventos', 'Logros', 'Comunidad'];
 const CATKEYS = ['diaria', 'semanal', 'secreta', 'evento', 'logro', 'comunidad'];
 const ST = {
