@@ -1,5 +1,5 @@
 /* ============ CONFIGURACIÓN ============
-   Pega aquí tu URL y tu clave "anon/public" de Supabase.
+   Pega aquí tu URL y tu clave pública vigente de Supabase.
    NUNCA pongas la clave "service_role" aquí. */
 const CFG = {
   URL: 'https://kqqhgueddcppvhaaxaat.supabase.co',
@@ -40,7 +40,7 @@ const ST = {
   bloqueada: 'BLOQUEADA'
 };
 
-const DEMO = !CFG.URL;
+const DEMO = !CFG.URL || !CFG.KEY || CFG.KEY.startsWith('PEGA_AQUI');
 let sb = null;
 if (!DEMO && window.supabase) {
   sb = window.supabase.createClient(CFG.URL, CFG.KEY);
