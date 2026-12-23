@@ -1,8 +1,5 @@
-const $ = (sel, root = document) => root.querySelector(sel);
-
-function norm(v) {
-  return String(v || '').trim().toLowerCase();
-}
+const $ = window.$ || ((sel, root = document) => root.querySelector(sel));
+const norm = window.norm || (v => String(v || '').trim().toLowerCase());
 
 function esc(v) {
   return String(v ?? '')
@@ -64,39 +61,52 @@ function renderAvatarHtml(avatarUrl, alias = 'CZ', sizeClass = '') {
   return `<div class="av ${sizeClass}">${initials}</div>`;
 }
 
-/* ============ CATÁLOGO PÚBLICO / INTERNO ============ */
+/* ============ CATÁLOGO PORTFOLIO ============ */
 function renderCatalog() {
   const box = $('#catalogList') || $('#s-catalog');
   if (!box) return;
 
   const items = Array.isArray(S.catalogItems) ? S.catalogItems : [];
-  const cat = S.catalogCat || 'all';
-  const filtered = cat === 'all' ? items : items.filter(i => i.category === cat);
+  const cat = S.catalogCat === 'tattoos' ? 'tattoos' : 'disenos';
+  const filtered = items.filter(i => norm(i.category || 'disenos') === cat);
+
+  const navHtml = `
+    <div class="tabs" style="margin-bottom:14px;">
+      <button type="button" data-ccat="disenos" class="${cat === 'disenos' ? 'on' : ''}">DISEÑOS DISPONIBLES</button>
+      <button type="button" data-ccat="tattoos" class="${cat === 'tattoos' ? 'on' : ''}">TATUAJES REALIZADOS</button>
+    </div>
+  `;
 
   if (!filtered.length) {
-    box.innerHTML = `<div class="panel"><p class="mu">No hay piezas en esta categoría todavía.</p></div>`;
+    box.innerHTML = navHtml + `<div class="panel"><p class="mu">No hay elementos en esta sección todavía.</p></div>`;
     return;
   }
 
-  box.innerHTML = filtered.map(item => `
-    <article class="panel">
-      <div class="row">
-        <span class="tag">${esc(item.category || 'diseño')}</span>
-        <span class="rw">
-          ${item.noix_cost ? `<span class="st nx">${Number(item.noix_cost)} NOIX</span>` : ''}
-          ${item.ph_cost ? `<span class="st sp">${Number(item.ph_cost)} PH</span>` : ''}
-        </span>
-      </div>
-      <h3 class="orb" style="margin:6px 0;">${esc(item.title || 'Sin título')}</h3>
-      <p class="mu" style="margin:0 0 12px;">${esc(item.description || '')}</p>
-      <div class="adm-acts">
-        <button class="btn sm ok" type="button" data-open-inquiry="${esc(item.id)}" data-item-title="${esc(item.title)}">PEDIR ENCARGO</button>
-        ${(Number(item.noix_cost || 0) > 0 || Number(item.ph_cost || 0) > 0)
-          ? `<button class="btn sm" type="button" data-redeem-item="${esc(item.id)}">CANJEAR</button>`
-          : ''}
-      </div>
-    </article>
-  `).join('');
+  const cardsHtml = filtered.map(item => {
+    const isDesign = cat === 'disenos';
+    const noixReward = Number(item.noix_cost || 0);
+    const imgHtml = item.image_url
+      ? `<img src="${esc(item.image_url)}" alt="${esc(item.title || 'Pieza')}" loading="lazy" style="width:100%;max-height:320px;object-fit:cover;border-radius:12px;margin-bottom:10px;border:1px solid var(--line);">`
+      : '';
+
+    return `
+      <article class="panel">
+        ${imgHtml}
+        <div class="row">
+          <span class="tag">${isDesign ? 'DISEÑO DISPONIBLE' : 'TATUAJE REALIZADO'}</span>
+          ${isDesign && noixReward > 0 ? `<span class="st nx">+${noixReward} NOIX AL TATUARTE</span>` : ''}
+        </div>
+        <h3 class="orb" style="margin:6px 0;">${esc(item.title || 'Sin título')}</h3>
+        <p class="mu" style="margin:0 0 12px;">${esc(item.description || '')}</p>
+        ${isDesign
+          ? `<button class="btn sm ok" type="button" data-open-inquiry="${esc(item.id)}" data-item-title="${esc(item.title)}">SOLICITAR CITA / RESERVAR</button>`
+          : ''
+        }
+      </article>
+    `;
+  }).join('');
+
+  box.innerHTML = navHtml + cardsHtml;
 }
 
 /* ============ PANEL ADMIN RECOGIDO ============ */
@@ -282,10 +292,15 @@ function renderAdmin() {
       <form id="catalogItemForm">
         <input type="hidden" id="cId" value="${esc(editingItem?.id || '')}">
         <label>Título <input id="cTitle" required value="${esc(editingItem?.title || '')}"></label>
-        <label>Categoría <input id="cCategory" value="${esc(editingItem?.category || 'disenos')}"></label>
+        <label>Sección
+          <select id="cCategory">
+            <option value="disenos" ${norm(editingItem?.category || 'disenos') === 'disenos' ? 'selected' : ''}>Diseños disponibles</option>
+            <option value="tattoos" ${norm(editingItem?.category || '') === 'tattoos' ? 'selected' : ''}>Tatuajes realizados</option>
+          </select>
+        </label>
         <label>Descripción <textarea id="cDesc">${esc(editingItem?.description || '')}</textarea></label>
-        <label>Coste NOIX <input id="cNoix" type="number" value="${Number(editingItem?.noix_cost || 0)}"></label>
-        <label>Coste PH <input id="cPh" type="number" value="${Number(editingItem?.ph_cost || 0)}"></label>
+        <label>Recompensa NOIX al tatuarse <input id="cNoix" type="number" value="${Number(editingItem?.noix_cost || 0)}"></label>
+        <label>PH extra (opcional) <input id="cPh" type="number" value="${Number(editingItem?.ph_cost || 0)}"></label>
         <label>URL imagen <input id="cImageUrl" value="${esc(editingItem?.image_url || '')}"></label>
         <label>Subir imagen <input id="cImageFile" type="file" accept="image/*"></label>
         <div class="adm-acts" style="margin-top:12px;">
@@ -298,9 +313,12 @@ function renderAdmin() {
     const piecesHtml = catalog.length
       ? catalog.map(c => `
           <div class="adm-row">
-            <div>
-              <strong>${esc(c.title)}</strong>
-              <div class="mu">${esc(c.category || 'diseño')} · ${Number(c.noix_cost || 0)} NOIX / ${Number(c.ph_cost || 0)} PH</div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              ${c.image_url ? `<img src="${esc(c.image_url)}" alt="${esc(c.title)}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);">` : ''}
+              <div>
+                <strong>${esc(c.title)}</strong>
+                <div class="mu">${norm(c.category) === 'tattoos' ? 'Tatuajes realizados' : 'Diseños disponibles'} · +${Number(c.noix_cost || 0)} NOIX</div>
+              </div>
             </div>
             <div class="adm-acts">
               <button class="btn sm" type="button" data-c-edit="${esc(c.id)}">EDITAR</button>
@@ -316,7 +334,7 @@ function renderAdmin() {
             <div>
               <strong>${esc(iq.client_name || 'Sin nombre')}</strong>
               <span class="st ${norm(iq.status) === 'completed' ? 'completada' : 'pending'}">${esc(iq.status || 'pending')}</span>
-              <div class="mu">${esc(iq.inquiry_type || 'encargo')} · ${esc(iq.contact_info || '')}</div>
+              <div class="mu">${esc(iq.inquiry_type || 'reserva_diseno')} · ${esc(iq.contact_info || '')}</div>
               <div style="margin-top:4px;">${esc(iq.notes || '')}</div>
             </div>
             <div class="adm-acts">
