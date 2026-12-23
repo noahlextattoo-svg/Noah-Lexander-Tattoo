@@ -263,42 +263,63 @@ function renderMissionsScreen() {
   `;
 }
 
-/* ============ RANGOS ============ */
+/* ============ RANGOS (REQUISITOS Y BENEFICIOS) ============ */
 function renderRanks() {
   const box = $('#s-rank');
   if (!box || typeof RANKS === 'undefined' || !Array.isArray(RANKS)) return;
 
   const currentIdx = rankIdx();
   const xp = Number(S.xp || 0);
+  const curRank = RANKS[currentIdx] || RANKS[0];
+  const curPerks = Array.isArray(curRank?.perks) ? curRank.perks : [];
 
-  box.innerHTML = `
+  const summaryHtml = `
     <div class="panel" style="margin-bottom:12px;">
-      <div class="tag">JERARQUÍA</div>
-      <h2 class="orb" style="margin:0;">RANGOS DE CAZADOR</h2>
+      <div class="tag">PROGRESIÓN DE RANGOS</div>
+      <h2 class="orb" style="margin:2px 0 6px;">RANGO ACTUAL: ${esc(curRank.k)} · ${esc(curRank.name || '')}</h2>
+      <div class="mu" style="font-size:14px;">Requisito: ${Number(curRank.min || 0)} XP · Tu XP: ${xp} XP</div>
+      ${curPerks.length ? `
+        <div style="margin-top:10px;">
+          <div class="tag" style="margin:0 0 6px;">BENEFICIOS ACTIVOS</div>
+          <ul style="margin:0;padding-left:18px;">
+            ${curPerks.map(p => `<li>${esc(p)}</li>`).join('')}
+          </ul>
+        </div>
+      ` : ''}
     </div>
-    ${RANKS.map((r, i) => {
-      const unlocked = xp >= Number(r.min || 0) || i <= currentIdx;
-      const isCur = i === currentIdx;
-      const isOpen = S.open === i;
-      const perks = Array.isArray(r.perks)
-        ? `<ul style="margin:0;padding-left:18px;">${r.perks.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`
-        : `<span class="mu">${esc(r.desc || 'Sin detalles extra.')}</span>`;
-
-      return `
-        <button type="button" class="rank ${isCur ? 'cur' : ''} ${unlocked ? '' : 'lock'}" data-rk="${i}">
-          <div class="l">${esc(r.k)}</div>
-          <div style="flex:1;">
-            <div class="row">
-              <strong>${esc(r.name || `Rango ${r.k}`)}</strong>
-              <span class="mu">${Number(r.min || 0)} XP</span>
-            </div>
-            <div class="mu">${isCur ? 'Rango actual' : (unlocked ? 'Desbloqueado' : 'Bloqueado')}</div>
-          </div>
-        </button>
-        ${isOpen ? `<div class="det">${perks}</div>` : ''}
-      `;
-    }).join('')}
   `;
+
+  const listHtml = RANKS.map((r, i) => {
+    const minXp = Number(r.min || 0);
+    const unlocked = xp >= minXp || i <= currentIdx;
+    const isCur = i === currentIdx;
+    const isOpen = S.open === i;
+    const perks = Array.isArray(r.perks) ? r.perks : [];
+
+    return `
+      <button type="button" class="rank ${isCur ? 'cur' : ''} ${unlocked ? '' : 'lock'}" data-rk="${i}">
+        <div class="l">${esc(r.k)}</div>
+        <div style="flex:1;">
+          <div class="row">
+            <strong>${esc(r.name || `Rango ${r.k}`)}</strong>
+            <span class="mu">Requisito: ${minXp} XP</span>
+          </div>
+          <div class="mu">${isCur ? 'Rango actual' : (unlocked ? 'Desbloqueado' : `Faltan ${Math.max(0, minXp - xp)} XP`)}</div>
+        </div>
+      </button>
+      ${isOpen ? `
+        <div class="det">
+          <div><strong>Requisitos:</strong> Mínimo ${minXp} XP${r.req ? ` · ${esc(r.req)}` : ''}.</div>
+          <div style="margin-top:6px;"><strong>Beneficios:</strong></div>
+          ${perks.length
+            ? `<ul style="margin:4px 0 0;padding-left:18px;">${perks.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`
+            : `<div class="mu">${esc(r.desc || 'Beneficios de progresión del estudio.')}</div>`}
+        </div>
+      ` : ''}
+    `;
+  }).join('');
+
+  box.innerHTML = summaryHtml + listHtml;
 }
 
 /* ============ PERFIL ============ */
@@ -314,13 +335,18 @@ function renderProfile() {
 
   box.innerHTML = `
     <div class="panel" style="margin-bottom:12px;">
-      <div class="tag">FICHA DEL CAZADOR</div>
-      <div class="id">
-        ${renderAvatarHtml(val, S.alias)}
+      <div class="row" style="align-items:flex-start;gap:10px;">
         <div>
-          <h2 style="margin:2px 0;font-size:22px;">${esc(S.alias || 'Cazador')}</h2>
-          <div class="mu" style="font-size:15px;">Rango ${esc(rank.k)} · Nivel ${lvl}</div>
+          <div class="tag">FICHA DEL CAZADOR</div>
+          <div class="id">
+            ${renderAvatarHtml(val, S.alias)}
+            <div>
+              <h2 style="margin:2px 0;font-size:22px;">${esc(S.alias || 'Cazador')}</h2>
+              <div class="mu" style="font-size:15px;">Rango ${esc(rank.k)} · Nivel ${lvl}</div>
+            </div>
+          </div>
         </div>
+        <button class="btn sm bad" type="button" id="out">CERRAR SESIÓN</button>
       </div>
     </div>
 
@@ -350,7 +376,6 @@ function renderProfile() {
         </label>
         <div class="adm-acts" style="margin-top:14px;">
           <button class="btn sm" type="submit">ACTUALIZAR CONTRASEÑA</button>
-          <button class="btn sm bad" type="button" id="out">CERRAR SESIÓN</button>
         </div>
       </form>
     </div>
