@@ -6,14 +6,21 @@ const CFG = {
   KEY: 'sb_publishable__1_RF4_kzxZ4xtwEJU-8SA_Fhg8hFca'
 };
 
+// Compatibilidad con app.js (por si lee SUPABASE_URL / SUPABASE_ANON_KEY)
+const SUPABASE_URL = CFG.URL;
+const SUPABASE_ANON_KEY = CFG.KEY;
+
+// Correos de respaldo del administrador (opcional; además se revisa profiles.is_admin)
+const ADMIN_EMAILS = [].map(e => String(e || '').trim().toLowerCase());
+
 /* ============ RANGOS ============ */
 const RANKS = [
-  { k: 'E', n: 'Iniciado',   xp: 0,    ms: 0,  perks: ['Acceso al sistema', 'Misiones diarias'] },
-  { k: 'D', n: 'Aprendiz',   xp: 500,  ms: 2,  perks: ['Misiones semanales', 'Primer título'] },
-  { k: 'C', n: 'Aventurero', xp: 1500, ms: 5,  perks: ['Misiones secretas', 'Catálogo ampliado'] },
-  { k: 'B', n: 'Guerrero',   xp: 3500, ms: 9,  perks: ['Eventos especiales', 'Recompensas de rango B'] },
-  { k: 'A', n: 'Élite',      xp: 5000, ms: 14, perks: ['Ediciones limitadas', 'Prioridad de agenda'] },
-  { k: 'S', n: 'Leyenda',    xp: 7000, ms: 20, perks: ['Rango máximo', 'Beneficios exclusivos'] }
+  { k: 'E', r: 'E', n: 'Iniciado',   xp: 0,    ms: 0,  perks: ['Acceso al sistema', 'Misiones diarias'] },
+  { k: 'D', r: 'D', n: 'Aprendiz',   xp: 500,  ms: 2,  perks: ['Misiones semanales', 'Primer título'] },
+  { k: 'C', r: 'C', n: 'Aventurero', xp: 1500, ms: 5,  perks: ['Misiones secretas', 'Catálogo ampliado'] },
+  { k: 'B', r: 'B', n: 'Guerrero',   xp: 3500, ms: 9,  perks: ['Eventos especiales', 'Recompensas de rango B'] },
+  { k: 'A', r: 'A', n: 'Élite',      xp: 5000, ms: 14, perks: ['Ediciones limitadas', 'Prioridad de agenda'] },
+  { k: 'S', r: 'S', n: 'Leyenda',    xp: 7000, ms: 20, perks: ['Rango máximo', 'Beneficios exclusivos'] }
 ];
 
 const CATS = ['Diarias', 'Semanales', 'Secretas', 'Eventos', 'Logros', 'Comunidad'];
@@ -35,6 +42,8 @@ if (!DEMO && window.supabase) {
 
 const S = {
   alias: 'Cazador',
+  avatarUrl: '',
+  manualRank: null,
   xp: 0,
   sp: 0,
   noix: 0,
@@ -44,6 +53,12 @@ const S = {
   cat: 0,
   open: null,
   adminTab: 'access',
+  editUserId: null,
+  editingMissionId: null,
+  editingCatalogId: null,
+  catalogCat: 'all',
+  catalogItems: [],
+  catalogInquiries: [],
   adminUsers: [],
   pendingRequests: []
 };
