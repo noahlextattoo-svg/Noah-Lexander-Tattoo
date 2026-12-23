@@ -104,9 +104,7 @@ document.addEventListener('click', async e => {
     return;
   }
 
-  const t = e.target.closest('button');
-  if (!t) return;
-
+const t = e.target.closest('button, a, #btnOpenClub, #btnBackPublic, [data-go], [data-ccat], [data-open-inquiry], [data-redeem-item]');  if (!t) return;
   if (t.id === 'btnOpenClub') {
     showAuthView(false);
     return;
