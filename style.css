@@ -500,3 +500,56 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 }
+.adm-box {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.adm-box > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: 'Orbitron', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--tx);
+  background: rgba(29, 23, 54, 0.72);
+  user-select: none;
+}
+
+.adm-box > summary::-webkit-details-marker {
+  display: none;
+}
+
+.adm-box > summary::after {
+  content: '+';
+  font-size: 16px;
+  color: var(--ac-2);
+  transition: transform 0.16s ease;
+}
+
+.adm-box[open] > summary::after {
+  content: '−';
+}
+
+.adm-box .adm-body {
+  padding: 14px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.adm-count {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--ac-2);
+  background: rgba(34, 230, 255, 0.08);
+}
