@@ -184,7 +184,7 @@ function renderHome() {
           <div class="tag">ACCESOS RÁPIDOS</div>
           <div class="adm-acts" style="margin-top:8px;">
             <button class="btn sm ok" type="button" data-go="catalog">VER CATÁLOGO</button>
-            <button class="btn sm" type="button" data-open-inquiry="">PEDIR CITA / ENCARGO</button>
+            <button class="btn sm" type="button" data-open-inquiry="">ENCARGO A MEDIDA</button>
             ${typeof DEMO !== 'undefined' && DEMO ? `<button class="btn sm" type="button" id="demoXp">+250 XP DEMO</button>` : ''}
           </div>
         </div>
@@ -318,49 +318,90 @@ function renderProfile() {
 }
 
 /* ============ CATÁLOGO PORTFOLIO (PÚBLICO Y PRIVADO) ============ */
+function matchCatalogCat(item, cat) {
+  const c = norm(item.category || 'disenos');
+  if (cat === 'all') return true;
+  if (cat === 'disenos') return c === 'disenos' || c === 'design' || c === 'designs';
+  if (cat === 'tattoos') return c === 'tattoos' || c === 'tatuajes' || c === 'realizados';
+  if (cat === 'arte') return c === 'arte' || c === 'art' || c === 'prints' || c === 'merch';
+  if (cat === 'grabado') return c === 'grabado' || c === 'engraving' || c === 'encargos';
+  return c === cat;
+}
+
+function catalogTagLabel(category) {
+  const c = norm(category || 'disenos');
+  if (c === 'tattoos' || c === 'tatuajes' || c === 'realizados') return 'TATUAJE REALIZADO';
+  if (c === 'arte' || c === 'art' || c === 'prints' || c === 'merch') return 'MI ARTE';
+  if (c === 'grabado' || c === 'engraving' || c === 'encargos') return 'GRABADO Y ENCARGOS';
+  return 'DISEÑO DISPONIBLE';
+}
+
 function buildCatalogHtml() {
   const items = Array.isArray(S.catalogItems) ? S.catalogItems : [];
-  const cat = S.catalogCat === 'tattoos' ? 'tattoos' : 'disenos';
-  const filtered = items.filter(i => norm(i.category || 'disenos') === cat);
+  const validCats = ['all', 'disenos', 'tattoos', 'arte', 'grabado'];
+  const cat = validCats.includes(S.catalogCat) ? S.catalogCat : 'all';
+  const filtered = items.filter(i => matchCatalogCat(i, cat));
+
+  const headerHtml = `
+    <div class="panel" style="margin-bottom:14px;">
+      <div class="row" style="gap:12px;flex-wrap:wrap;">
+        <div>
+          <div class="tag" style="margin:0">PORTFOLIO &amp; TIENDA DE ESTUDIO</div>
+          <h2 class="orb" style="margin:4px 0 2px;">GALERÍA DE PIEZAS Y DISEÑOS</h2>
+          <p class="mu" style="margin:0;">Explora los diseños listos para reservar, tatuajes realizados, arte y grabados.</p>
+        </div>
+        <button class="btn sm ok" type="button" data-open-inquiry="">ENCARGO A MEDIDA</button>
+      </div>
+    </div>
+  `;
 
   const navHtml = `
-    <div class="tabs" style="margin-bottom:14px;">
+    <div class="tabs" style="margin-bottom:14px;flex-wrap:wrap;">
+      <button type="button" data-ccat="all" class="${cat === 'all' ? 'on' : ''}">TODO</button>
       <button type="button" data-ccat="disenos" class="${cat === 'disenos' ? 'on' : ''}">DISEÑOS DISPONIBLES</button>
       <button type="button" data-ccat="tattoos" class="${cat === 'tattoos' ? 'on' : ''}">TATUAJES REALIZADOS</button>
+      <button type="button" data-ccat="arte" class="${cat === 'arte' ? 'on' : ''}">MI ARTE</button>
+      <button type="button" data-ccat="grabado" class="${cat === 'grabado' ? 'on' : ''}">GRABADO Y ENCARGOS</button>
     </div>
   `;
 
   if (!filtered.length) {
-    return navHtml + `<div class="panel"><p class="mu">No hay elementos en esta sección todavía.</p></div>`;
+    return headerHtml + navHtml + `<div class="panel"><p class="mu">No hay elementos en esta sección todavía.</p></div>`;
   }
 
   const cardsHtml = filtered.map(item => {
-    const isDesign = cat === 'disenos';
+    const c = norm(item.category || 'disenos');
+    const isDesign = c === 'disenos' || c === 'design' || c === 'designs';
+    const isCustom = c === 'arte' || c === 'art' || c === 'prints' || c === 'merch' || c === 'grabado' || c === 'engraving' || c === 'encargos';
     const noixReward = Number(item.noix_cost || 0);
     const imgHtml = item.image_url
       ? `<img src="${esc(item.image_url)}" alt="${esc(item.title || 'Pieza')}" class="cat-img" loading="lazy">`
       : '';
+
+    let actionBtn = '';
+    if (isDesign) {
+      actionBtn = `<button class="btn sm ok" type="button" data-open-inquiry="${esc(item.id)}" data-item-title="${esc(item.title)}">SOLICITAR RESERVA</button>`;
+    } else if (isCustom) {
+      actionBtn = `<button class="btn sm" type="button" data-open-inquiry="" data-item-title="${esc(item.title)}">ENCARGO A MEDIDA</button>`;
+    }
 
     return `
       <article class="panel cat-card">
         <div>
           ${imgHtml}
           <div class="row" style="margin-top:8px;">
-            <span class="tag">${isDesign ? 'DISEÑO DISPONIBLE' : 'TATUAJE REALIZADO'}</span>
+            <span class="tag">${esc(catalogTagLabel(item.category))}</span>
             ${isDesign && noixReward > 0 ? `<span class="st nx">+${noixReward} NOIX AL TATUARTE</span>` : ''}
           </div>
           <h3 class="orb" style="margin:6px 0;">${esc(item.title || 'Sin título')}</h3>
           <p class="mu" style="margin:0;">${esc(item.description || '')}</p>
         </div>
-        ${isDesign
-          ? `<button class="btn sm ok" type="button" data-open-inquiry="${esc(item.id)}" data-item-title="${esc(item.title)}">SOLICITAR CITA / RESERVAR</button>`
-          : ''
-        }
+        ${actionBtn}
       </article>
     `;
   }).join('');
 
-  return navHtml + `<div class="cat-grid">${cardsHtml}</div>`;
+  return headerHtml + navHtml + `<div class="cat-grid">${cardsHtml}</div>`;
 }
 
 function renderCatalog() {
@@ -556,6 +597,8 @@ function renderAdmin() {
           <select id="cCategory">
             <option value="disenos" ${norm(editingItem?.category || 'disenos') === 'disenos' ? 'selected' : ''}>Diseños disponibles</option>
             <option value="tattoos" ${norm(editingItem?.category || '') === 'tattoos' ? 'selected' : ''}>Tatuajes realizados</option>
+            <option value="arte" ${norm(editingItem?.category || '') === 'arte' ? 'selected' : ''}>Mi arte</option>
+            <option value="grabado" ${norm(editingItem?.category || '') === 'grabado' ? 'selected' : ''}>Grabado y encargos</option>
           </select>
         </label>
         <label>Descripción <textarea id="cDesc">${esc(editingItem?.description || '')}</textarea></label>
@@ -577,7 +620,7 @@ function renderAdmin() {
               ${c.image_url ? `<img src="${esc(c.image_url)}" alt="${esc(c.title)}" style="width:48px;height:48px;object-fit:cover;border-radius:8px;border:1px solid var(--line);">` : ''}
               <div>
                 <strong>${esc(c.title)}</strong>
-                <div class="mu">${norm(c.category) === 'tattoos' ? 'Tatuajes realizados' : 'Diseños disponibles'} · +${Number(c.noix_cost || 0)} NOIX</div>
+                <div class="mu">${esc(catalogTagLabel(c.category))} · +${Number(c.noix_cost || 0)} NOIX</div>
               </div>
             </div>
             <div class="adm-acts">
