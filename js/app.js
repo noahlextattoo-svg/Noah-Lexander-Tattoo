@@ -1,3 +1,101 @@
+const $ = s => document.querySelector(s);
+const norm = v => String(v || '').trim().toLowerCase();
+
+const CATS = ['Diarias', 'Semanales', 'Estudio', 'Eventos', 'Especiales'];
+const CATKEYS = ['diaria', 'semanal', 'estudio', 'evento', 'especial'];
+const RANKS = [
+  { r: 'E', xp: 0, perks: ['Acceso al catálogo y encargos'] },
+  { r: 'D', xp: 300, perks: ['Prioridad en encuestas del club'] },
+  { r: 'C', xp: 800, perks: ['Descuento base en piezas seleccionadas'] },
+  { r: 'B', xp: 1600, perks: ['Acceso anticipado a flash drops'] },
+  { r: 'A', xp: 3000, perks: ['Reserva preferente de cita'] },
+  { r: 'S', xp: 5000, perks: ['Trato VIP y piezas exclusivas'] }
+];
+
+const DEMO = false;
+const sb = (typeof SUPABASE_URL !== 'undefined' && typeof SUPABASE_ANON_KEY !== 'undefined' && window.supabase)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
+const S = {
+  alias: 'Cazador',
+  avatarUrl: '',
+  manualRank: null,
+  xp: 0,
+  sp: 0,
+  noix: 0,
+  isAdmin: false,
+  cat: 0,
+  open: null,
+  adminTab: 'access',
+  editUserId: null,
+  editingMissionId: null,
+  editingCatalogId: null,
+  catalogCat: 'all',
+  catalogItems: [],
+  catalogInquiries: [],
+  adminUsers: [],
+  pendingRequests: [],
+  missions: [],
+  log: []
+};
+
+let toastTimer = null;
+function toast(msg) {
+  const el = $('#toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 2800);
+}
+
+function rankOf(xp) {
+  if (S.manualRank) return S.manualRank;
+  let cur = RANKS[0].r;
+  for (const item of RANKS) {
+    if (Number(xp || 0) >= item.xp) cur = item.r;
+  }
+  return cur;
+}
+
+function gain(xp = 0, sp = 0, noix = 0, label = '') {
+  const prevRank = rankOf(S.xp);
+  S.xp = Number(S.xp || 0) + Number(xp || 0);
+  S.sp = Number(S.sp || 0) + Number(sp || 0);
+  S.noix = Number(S.noix || 0) + Number(noix || 0);
+  const nextRank = rankOf(S.xp);
+  render();
+  toast(label ? `${label}: +${xp} XP` : `+${xp} XP`);
+  if (prevRank !== nextRank && $('#up')) {
+    $('#up').innerHTML = `<div class="panel"><div class="tag">NUEVO RANGO</div><div class="big">${nextRank}</div><button class="btn" id="upOk" type="button">CONTINUAR</button></div>`;
+    $('#up').classList.remove('hide');
+  }
+}
+
+function enter() {
+  $('#publicView')?.classList.add('hide');
+  $('#auth')?.classList.add('hide');
+  $('#app')?.classList.remove('hide');
+  $('#adminNav')?.classList.toggle('hide', !S.isAdmin);
+  loadCatalog().then(() => render());
+}
+
+async function logout() {
+  if (sb) await sb.auth.signOut();
+  S.isAdmin = false;
+  showAuthView(false);
+}
+
+function render() {
+  if (typeof renderCatalog === 'function') renderCatalog();
+  if (typeof renderHome === 'function') renderHome();
+  if (typeof renderMissions === 'function') renderMissions();
+  if (typeof renderRanks === 'function') renderRanks();
+  if (typeof renderProfile === 'function') renderProfile();
+  if (S.isAdmin && typeof renderAdmin === 'function') renderAdmin();
+}
+
 /* ============ CARGA CATÁLOGO Y ADMIN ============ */
 async function loadCatalog() {
   if (!sb) {
@@ -24,17 +122,17 @@ async function loadAdmin() {
 }
 
 function showPublicView(pending = false) {
-  $('#app').classList.add('hide');
-  $('#auth').classList.add('hide');
-  $('#publicView').classList.remove('hide');
+  $('#app')?.classList.add('hide');
+  $('#auth')?.classList.add('hide');
+  $('#publicView')?.classList.remove('hide');
   if (pending) toast('Tu cuenta está pendiente de aprobación. Puedes explorar el catálogo.');
-  renderCatalog();
+  if (typeof renderCatalog === 'function') renderCatalog();
 }
 
 function showAuthView(pending = false) {
-  $('#publicView').classList.add('hide');
-  $('#app').classList.add('hide');
-  $('#auth').classList.remove('hide');
+  $('#publicView')?.classList.add('hide');
+  $('#app')?.classList.add('hide');
+  $('#auth')?.classList.remove('hide');
   $('#pendingBanner')?.classList.toggle('hide', !pending);
   setMode('login');
 }
@@ -43,14 +141,14 @@ function openInquiryModal(itemId = '', itemTitle = '') {
   $('#inqItemId').value = itemId || '';
   $('#inqItemTitle').textContent = itemTitle ? `Sobre: ${itemTitle}` : 'Encargo o diseño personalizado';
   if (S.alias && !$('#inqName').value) $('#inqName').value = S.alias;
-  $('#inquiryModal').classList.remove('hide');
+  $('#inquiryModal')?.classList.remove('hide');
 }
 
 /* ============ EVENTOS ============ */
 document.addEventListener('change', e => {
   if (e.target.id === 'epUser') {
     S.editUserId = e.target.value;
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
   }
 });
 
@@ -67,12 +165,12 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.id === 'closeInquiryModal') {
-    $('#inquiryModal').classList.add('hide');
+    $('#inquiryModal')?.classList.add('hide');
     return;
   }
   if (t.dataset.ccat) {
     S.catalogCat = t.dataset.ccat;
-    renderCatalog();
+    if (typeof renderCatalog === 'function') renderCatalog();
     return;
   }
   if (t.dataset.openInquiry !== undefined) {
@@ -116,16 +214,16 @@ document.addEventListener('click', async e => {
   if (t.dataset.go) {
     document.querySelectorAll('.scr').forEach(s => s.classList.remove('on'));
     $('#s-' + t.dataset.go)?.classList.add('on');
-    document.querySelectorAll('nav button').forEach((b, i) => b.classList.toggle('on', b === t));
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b === t));
     if (t.dataset.go === 'catalog') {
       await loadCatalog();
-      renderCatalog();
+      if (typeof renderCatalog === 'function') renderCatalog();
     }
     if (t.dataset.go === 'admin' && S.isAdmin) {
       await Promise.all([loadAdmin(), loadCatalog()]);
-      renderAdmin();
+      if (typeof renderAdmin === 'function') renderAdmin();
     }
-    $('#screens').scrollTop = 0;
+    if ($('#screens')) $('#screens').scrollTop = 0;
   }
   if (t.dataset.cat) {
     S.cat = +t.dataset.cat;
@@ -137,16 +235,17 @@ document.addEventListener('click', async e => {
   }
   if (t.dataset.atab) {
     S.adminTab = t.dataset.atab;
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
   }
   if (t.dataset.editUser) {
     S.editUserId = t.dataset.editUser;
     S.adminTab = 'access';
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
     $('#editProfileForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   if (t.dataset.ask) {
     const m = S.missions.find(x => x.id == t.dataset.ask);
+    if (!m) return;
     if (!DEMO && sb) {
       const proof = prompt('Pega aquí tu prueba (enlace, @usuario o nota). Puedes dejarlo vacío:') || null;
       sb.rpc('request_mission', { p_mission: m.id, p_proof: proof }).then(async r => {
@@ -171,7 +270,7 @@ document.addEventListener('click', async e => {
     if (error) { toast('Error: ' + error.message); return; }
     toast('Usuario aprobado');
     await loadAdmin();
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
   }
   if (t.dataset.accBlock && sb) {
     if (!confirm('¿Seguro que quieres bloquear este usuario?')) return;
@@ -179,7 +278,7 @@ document.addEventListener('click', async e => {
     if (error) { toast('Error: ' + error.message); return; }
     toast('Usuario bloqueado');
     await loadAdmin();
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
   }
   if (t.dataset.accDel && sb) {
     if (!confirm('¿Seguro que quieres eliminar este perfil? Esta acción no se puede deshacer.')) return;
@@ -187,29 +286,29 @@ document.addEventListener('click', async e => {
     if (error) { toast('Error: ' + error.message); return; }
     toast('Usuario eliminado');
     await loadAdmin();
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
   }
   if (t.dataset.reqOk && sb) {
     const { error } = await sb.from('mission_requests').update({ status: 'approved' }).eq('id', t.dataset.reqOk);
     if (error) { toast('Error: ' + error.message); return; }
     toast('Solicitud aprobada');
     await loadAdmin();
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
   }
   if (t.dataset.reqNo && sb) {
     const { error } = await sb.from('mission_requests').update({ status: 'rejected' }).eq('id', t.dataset.reqNo);
     if (error) { toast('Error: ' + error.message); return; }
     toast('Solicitud rechazada');
     await loadAdmin();
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
   }
   if (t.dataset.mEdit) {
     S.editingMissionId = t.dataset.mEdit;
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
   }
   if (t.id === 'cancelEditM') {
     S.editingMissionId = null;
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
   }
   if (t.dataset.mDel) {
     if (!confirm('¿Seguro que quieres borrar esta misión?')) return;
@@ -225,11 +324,11 @@ document.addEventListener('click', async e => {
   }
   if (t.dataset.cEdit) {
     S.editingCatalogId = t.dataset.cEdit;
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
   }
   if (t.id === 'cancelEditCat') {
     S.editingCatalogId = null;
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
   }
   if (t.dataset.cDel && sb) {
     if (!confirm('¿Seguro que quieres borrar esta pieza del catálogo?')) return;
@@ -245,7 +344,7 @@ document.addEventListener('click', async e => {
     if (error) { toast('Error: ' + error.message); return; }
     toast('Encargo marcado como hecho');
     await loadAdmin();
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
   }
   if (t.dataset.iqDel && sb) {
     if (!confirm('¿Seguro que quieres borrar este encargo?')) return;
@@ -253,10 +352,10 @@ document.addEventListener('click', async e => {
     if (error) { toast('Error: ' + error.message); return; }
     toast('Encargo borrado');
     await loadAdmin();
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
   }
   if (t.id === 'demoXp') gain(250, 0, 0, 'Bonus demo');
-  if (t.id === 'upOk') $('#up').classList.add('hide');
+  if (t.id === 'upOk') $('#up')?.classList.add('hide');
   if (t.id === 'out') logout();
 });
 
@@ -289,7 +388,7 @@ document.addEventListener('submit', async e => {
     }
 
     $('#inquiryForm').reset();
-    $('#inquiryModal').classList.add('hide');
+    $('#inquiryModal')?.classList.add('hide');
     toast('Solicitud enviada. Te responderé pronto.');
   }
 
@@ -485,7 +584,7 @@ document.addEventListener('submit', async e => {
     if (error) { toast('Error al asignar: ' + error.message); return; }
     toast('Recompensa aplicada');
     await loadAdmin();
-    renderAdmin();
+    if (typeof renderAdmin === 'function') renderAdmin();
   }
 });
 
@@ -515,7 +614,7 @@ function setMode(m) {
   $('#iPass').autocomplete = m === 'login' ? 'current-password' : 'new-password';
 }
 
-$('#aForm').addEventListener('submit', async e => {
+$('#aForm')?.addEventListener('submit', async e => {
   e.preventDefault();
   const err = $('#aErr');
   err.textContent = '';
@@ -578,20 +677,27 @@ async function loadRemote(user) {
     const p = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
     if (!p.data) return false;
 
-    const status = norm(p.data.access_status);
+    const access = typeof resolveAccess === 'function'
+      ? await resolveAccess(sb, user, p.data)
+      : {
+          allowed: norm(p.data.access_status) === 'approved' || p.data.is_admin === true,
+          isAdmin: p.data.is_admin === true,
+          status: norm(p.data.access_status || 'pending')
+        };
+
     S.alias = p.data.username || S.alias;
     S.avatarUrl = p.data.avatar_url || '';
     S.manualRank = p.data.rank_override ?? null;
     S.xp = p.data.xp || 0;
     S.sp = p.data.skill_points || 0;
     S.noix = p.data.noix || 0;
-    S.isAdmin = p.data.is_admin === true;
+    S.isAdmin = Boolean(access.isAdmin);
 
-    if (status !== 'approved' && !S.isAdmin) {
+    if (!access.allowed) {
       return false;
     }
 
-const [m, rq, lg] = await Promise.all([
+    const [m, rq, lg] = await Promise.all([
       sb.from('missions').select('*').eq('active', true).order('id', { ascending: true }),
       sb.from('mission_requests').select('*').order('id', { ascending: false }),
       sb.from('activity_log').select('*').order('created_at', { ascending: false }).limit(50)
@@ -625,3 +731,20 @@ const [m, rq, lg] = await Promise.all([
     return false;
   }
 }
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadCatalog();
+  if (sb) {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session?.user) {
+      const ok = await loadRemote(session.user);
+      if (ok) {
+        enter();
+        return;
+      }
+      showPublicView(true);
+      return;
+    }
+  }
+  showPublicView(false);
+});
