@@ -201,7 +201,7 @@ function render() {
         class="av-pick ${selected ? 'on' : ''}"
         data-pick-avatar="${esc(av.id)}"
         aria-pressed="${selected ? 'true' : 'false'}"
-        style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:10px;border:1px solid ${selected ? 'var(--ac, #22e6ff)' : 'rgba(255,255,255,.16)'};background:${selected ? 'rgba(34,230,255,.14)' : 'rgba(255,255,255,.03)'};cursor:pointer"
+        style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:10px;border:1px solid ${selected ? 'var(--ac, #a855f7)' : 'rgba(255,255,255,.16)'};background:${selected ? 'rgba(168,85,247,.18)' : 'rgba(255,255,255,.03)'};cursor:pointer"
       >
         <span style="width:44px;height:44px;display:grid;place-items:center">${av.svg}</span>
         <span style="font-size:11px">${esc(av.label)}</span>
@@ -210,24 +210,6 @@ function render() {
   }).join('');
 
   $('#s-prof').innerHTML = `
-    <div class="panel"><div class="tag">FICHA DEL CAZADOR</div>
-     <div class="id">${avatarHtml(S.alias, S.avatarUrl)}<div style="flex:1"><h2 style="font-size:20px">${esc(S.alias)}</h2>
-     <div class="mu">Rango ${cur.k} · Nivel ${level()}</div></div></div></div>
-    <div class="panel"><div class="tag">EDITAR MI PERFIL</div>
-     <form id="myProfileForm">
-      <label>Nombre de cazador
-        <input id="myName" type="text" value="${esc(S.alias || '')}" required>
-      </label>
-      <input type="hidden" id="myAvatarPreset" value="${esc(activePresetId)}">
-      <div style="margin-top:10px">
-        <div class="mu" style="margin-bottom:6px">Elige un emblema / avatar</div>
-        <div class="av-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px">
-          ${avatarPickerHtml}
-        </div>
-      </div>
-      <button class="btn sm ok" type="submit" style="margin-top:12px">GUARDAR MI PERFIL</button>
-     </form></div>
-     $('#s-prof').innerHTML = `
     <div class="panel"><div class="tag">FICHA DEL CAZADOR</div>
      <div class="id">${avatarHtml(S.alias, S.avatarUrl)}<div style="flex:1"><h2 style="font-size:20px">${esc(S.alias)}</h2>
      <div class="mu">Rango ${cur.k} · Nivel ${level()}</div></div></div></div>
@@ -255,13 +237,6 @@ function render() {
       </label>
       <button class="btn sm ok" type="submit" style="margin-top:12px">ACTUALIZAR CONTRASEÑA</button>
      </form></div>
-    ${resHTML}
-    <div class="panel"><div class="tag">ESTADÍSTICAS</div>
-     <div class="row"><span>Misiones completadas</span><b>${done()}</b></div>
-     <div class="row"><span>XP total</span><b class="xp">${S.xp}</b></div></div>
-    <div class="panel"><div class="tag">HISTORIAL</div>${S.log.length ? S.log.map(l => `<div class="row mu"><span>${esc(l.t)}</span><span>${esc(l.d)}</span></div>`).join('') : '<span class="mu">Sin movimientos todavía.</span>'}</div>
-    ${DEMO ? '<button class="btn" id="demoXp">DEMO: +250 XP</button>' : ''}
-    <button class="btn" id="out" style="border-color:var(--re);color:var(--re)">CERRAR SESIÓN</button>`;
     ${resHTML}
     <div class="panel"><div class="tag">ESTADÍSTICAS</div>
      <div class="row"><span>Misiones completadas</span><b>${done()}</b></div>
