@@ -378,7 +378,7 @@ function renderAdmin() {
       ? S.missions.find(m => String(m.id) === String(S.editingMissionId))
       : null;
 
-   body = `
+    body = `
       <div class="panel">
         <div class="tag">${editing ? 'EDITAR MISIÓN' : 'NUEVA MISIÓN'}</div>
         <form id="missForm">
@@ -421,13 +421,87 @@ function renderAdmin() {
               <div class="mu">+${esc(m.xp)} XP · +${esc(m.sp)} PH · +${esc(m.noix)} NOIX</div>
             </div>
             <div class="adm-acts">
-              <button class="btn sm" data-edit-m="${esc(m.id)}">EDITAR</button>
+              <button class="btn sm" data-m-edit="${esc(m.id)}">EDITAR</button>
+              <button class="btn sm bad" data-m-del="${esc(m.id)}">BORRAR</button>
             </div>
           </div>
         `).join('') : '<div class="mu">No hay misiones creadas.</div>'}
       </div>`;
   }
 
-  const el = $('#s-admin');
-  if (el) el.innerHTML = body;
+  if (S.adminTab === 'catalog') {
+    const editingCat = S.editingCatalogId
+      ? (S.catalogItems || []).find(c => String(c.id) === String(S.editingCatalogId))
+      : null;
+
+    const catItemsHtml = (S.catalogItems || []).length ? S.catalogItems.map(item => `
+      <div class="adm-row">
+        <div>
+          <div><strong>${esc(item.title)}</strong> <span class="st disponible">${esc(catalogCatLabel(item.category))}</span></div>
+          <div class="mu">${Number(item.noix_cost || 0)} NOIX · ${Number(item.ph_cost || 0)} PH</div>
+        </div>
+        <div class="adm-acts">
+          <button class="btn sm" data-c-edit="${esc(item.id)}">EDITAR</button>
+          <button class="btn sm bad" data-c-del="${esc(item.id)}">BORRAR</button>
+        </div>
+      </div>
+    `).join('') : '<div class="mu">No hay piezas publicadas todavía.</div>';
+
+    const inqHtml = (S.catalogInquiries || []).length ? S.catalogInquiries.map(iq => `
+      <div class="adm-row">
+        <div>
+          <div><strong>${esc(iq.client_name)}</strong> · <span class="st ${iq.status === 'completed' ? 'completada' : 'pending'}">${esc(norm(iq.status || 'pending').toUpperCase())}</span></div>
+          <div class="mu">${esc(iq.contact_info || '')} · ${esc(iq.inquiry_type || '')}</div>
+          <div class="mu">${esc(iq.notes || '')}</div>
+        </div>
+        <div class="adm-acts">
+          ${iq.status === 'completed' ? '' : `<button class="btn sm ok" data-iq-done="${esc(iq.id)}">HECHO</button>`}
+          <button class="btn sm bad" data-iq-del="${esc(iq.id)}">BORRAR</button>
+        </div>
+      </div>
+    `).join('') : '<div class="mu">No hay encargos registrados.</div>';
+
+    body = `
+      <div class="panel">
+        <div class="tag">${editingCat ? 'EDITAR PIEZA' : 'NUEVA PIEZA DE CATÁLOGO'}</div>
+        <form id="catalogItemForm">
+          <input id="cId" type="hidden" value="${editingCat ? esc(editingCat.id) : ''}">
+          <label>Título
+            <input id="cTitle" type="text" value="${editingCat ? esc(editingCat.title) : ''}" required>
+          </label>
+          <label>Categoría
+            <select id="cCategory">
+              ${CATALOG_CATS.filter(([k]) => k !== 'all').map(([k, lbl]) => `<option value="${esc(k)}" ${editingCat && editingCat.category === k ? 'selected' : ''}>${esc(lbl)}</option>`).join('')}
+            </select>
+          </label>
+          <label>Descripción
+            <input id="cDesc" type="text" value="${editingCat ? esc(editingCat.description || '') : ''}">
+          </label>
+          <div class="res" style="margin-top:10px">
+            <label style="margin-top:0">Coste NOIX<input id="cNoix" type="number" min="0" value="${editingCat ? esc(editingCat.noix_cost || 0) : '0'}"></label>
+            <label style="margin-top:0">Coste PH<input id="cPh" type="number" min="0" value="${editingCat ? esc(editingCat.ph_cost || 0) : '0'}"></label>
+          </div>
+          <label>URL de imagen (opcional si subes archivo)
+            <input id="cImageUrl" type="url" value="${editingCat ? esc(editingCat.image_url || '') : ''}" placeholder="https://...">
+          </label>
+          <label>Subir imagen desde dispositivo
+            <input id="cImageFile" type="file" accept="image/*" style="margin-top:6px">
+          </label>
+          <div class="adm-acts" style="margin-top:14px">
+            <button class="btn sm ok" type="submit">${editingCat ? 'GUARDAR PIEZA' : 'PUBLICAR PIEZA'}</button>
+            ${editingCat ? '<button class="btn sm" type="button" id="cancelEditCat">CANCELAR</button>' : ''}
+          </div>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="tag">PIEZAS PUBLICADAS</div>
+        ${catItemsHtml}
+      </div>
+      <div class="panel">
+        <div class="tag">SOLICITUDES Y ENCARGOS</div>
+        ${inqHtml}
+      </div>`;
+  }
+
+  el.innerHTML = `<div class="tabs">${tabs}</div>${body}`;
 }
