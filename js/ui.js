@@ -93,9 +93,11 @@ function buildCatalogHTML(isMember = false) {
       ? `<button class="btn sm ${canRedeem ? 'ok' : ''}" type="button" data-redeem-item="${esc(item.id)}" ${canRedeem ? '' : 'disabled'}>${canRedeem ? 'CANJEAR CON PUNTOS' : 'PUNTOS INSUFICIENTES'}</button>`
       : '';
 
+    const safeImg = safeUrl(item.image_url);
+
     return `<div class="panel cat-card">
       <div>
-        ${item.image_url ? `<img class="cat-img" src="${esc(item.image_url)}" alt="${esc(item.title)}">` : ''}
+        ${safeImg ? `<img class="cat-img" src="${esc(safeImg)}" alt="${esc(item.title)}">` : ''}
         <div class="row" style="margin-top:8px">
           <span class="tag" style="margin:0">${esc(catalogCatLabel(item.category))}</span>
         </div>
@@ -185,6 +187,28 @@ function render() {
      <div class="mu" style="margin-top:8px">Beneficios</div><ul>${r.perks.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>` : ''}`;
   }).join('');
 
+  const currentAvatarVal = String(S.avatarUrl || '').trim();
+  const activePresetId = currentAvatarVal.startsWith('avatar:')
+    ? currentAvatarVal.slice('avatar:'.length)
+    : '';
+  const presets = typeof AVATARS !== 'undefined' ? AVATARS : [];
+
+  const avatarPickerHtml = presets.map(av => {
+    const selected = av.id === activePresetId;
+    return `
+      <button
+        type="button"
+        class="av-pick ${selected ? 'on' : ''}"
+        data-pick-avatar="${esc(av.id)}"
+        aria-pressed="${selected ? 'true' : 'false'}"
+        style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border-radius:10px;border:1px solid ${selected ? 'var(--ac, #22e6ff)' : 'rgba(255,255,255,.16)'};background:${selected ? 'rgba(34,230,255,.14)' : 'rgba(255,255,255,.03)'};cursor:pointer"
+      >
+        <span style="width:44px;height:44px;display:grid;place-items:center">${av.svg}</span>
+        <span style="font-size:11px">${esc(av.label)}</span>
+      </button>
+    `;
+  }).join('');
+
   $('#s-prof').innerHTML = `
     <div class="panel"><div class="tag">FICHA DEL CAZADOR</div>
      <div class="id">${avatarHtml(S.alias, S.avatarUrl)}<div style="flex:1"><h2 style="font-size:20px">${esc(S.alias)}</h2>
@@ -194,12 +218,13 @@ function render() {
       <label>Nombre de cazador
         <input id="myName" type="text" value="${esc(S.alias || '')}" required>
       </label>
-      <label>URL de foto de perfil (opcional si subes archivo)
-        <input id="myAvatarUrl" type="url" value="${esc(S.avatarUrl || '')}" placeholder="https://...">
-      </label>
-      <label>Subir foto desde dispositivo
-        <input id="myAvatarFile" type="file" accept="image/*" style="margin-top:6px">
-      </label>
+      <input type="hidden" id="myAvatarPreset" value="${esc(activePresetId)}">
+      <div style="margin-top:10px">
+        <div class="mu" style="margin-bottom:6px">Elige un emblema / avatar</div>
+        <div class="av-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px">
+          ${avatarPickerHtml}
+        </div>
+      </div>
       <button class="btn sm ok" type="submit" style="margin-top:12px">GUARDAR MI PERFIL</button>
      </form></div>
     ${resHTML}
@@ -303,6 +328,13 @@ function renderAdmin() {
     const rankOpts = `<option value="" ${selectedUser && (selectedUser.rank_override === null || selectedUser.rank_override === undefined || selectedUser.rank_override === '') ? 'selected' : ''}>AUTOMÁTICO (POR XP Y MISIONES)</option>` +
       RANKS.map((rk, idx) => `<option value="${idx}" ${selectedUser && String(selectedUser.rank_override) === String(idx) ? 'selected' : ''}>RANGO ${esc(rk.k)} · ${esc(rk.n)}</option>`).join('');
 
+    const avatarOpts = `<option value="">Sin avatar (inicial)</option>` +
+      (typeof AVATARS !== 'undefined' ? AVATARS : []).map(av => {
+        const val = `avatar:${av.id}`;
+        const sel = selectedUser && String(selectedUser.avatar_url || '') === val ? 'selected' : '';
+        return `<option value="${esc(val)}" ${sel}>Preset: ${esc(av.label)}</option>`;
+      }).join('');
+
     body = `
       <div class="panel">
         <div class="tag">CAZADORES ACEPTADOS (${approvedUsers.length})</div>
@@ -321,8 +353,8 @@ function renderAdmin() {
           <label>Nombre de cazador (username)
             <input id="epName" type="text" value="${selectedUser ? esc(selectedUser.username || '') : ''}" placeholder="Escribe el nombre">
           </label>
-          <label>URL de foto de perfil (avatar_url)
-            <input id="epAvatar" type="url" value="${selectedUser ? esc(selectedUser.avatar_url || '') : ''}" placeholder="https://...">
+          <label>Avatar preset (avatar_url)
+            <select id="epAvatar">${avatarOpts}</select>
           </label>
           <div class="res" style="margin-top:10px">
             <label style="margin-top:0">Estado de acceso
