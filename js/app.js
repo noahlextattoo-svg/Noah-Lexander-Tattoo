@@ -85,8 +85,37 @@ function showAuthView(pending = false) {
 }
 
 function openInquiryModal(itemId = '', itemTitle = '') {
+  const isDesign = Boolean(String(itemId || '').trim());
+
   if ($('#inqItemId')) $('#inqItemId').value = itemId || '';
-  if ($('#inqItemTitle')) $('#inqItemTitle').textContent = itemTitle ? `Sobre: ${itemTitle}` : 'Encargo o diseño personalizado';
+  if ($('#inqTag')) {
+    $('#inqTag').textContent = isDesign ? 'SOLICITUD DE RESERVA' : 'SOLICITUD DE DISEÑO / ENCARGO';
+  }
+  if ($('#inqItemTitle')) {
+    $('#inqItemTitle').textContent = isDesign ? itemTitle : 'Encargo personalizado';
+  }
+  if ($('#inqSubtitle')) {
+    $('#inqSubtitle').textContent = isDesign
+      ? 'Indica tus datos, zona, tamaño aproximado y disponibilidad para este diseño.'
+      : 'Cuéntame tu idea, tamaño aproximado, zona o qué pieza te interesa.';
+  }
+
+  $('#inqDesignFields')?.classList.toggle('hide', !isDesign);
+  $('#inqCustomFields')?.classList.toggle('hide', isDesign);
+
+  ['#inqZone', '#inqSize', '#inqAvailability'].forEach(sel => {
+    const el = $(sel);
+    if (el) {
+      el.required = isDesign;
+      if (!isDesign) el.value = '';
+    }
+  });
+
+  if ($('#inqNotes')) {
+    $('#inqNotes').required = !isDesign;
+    if (isDesign) $('#inqNotes').value = '';
+  }
+
   if (S.alias && $('#inqName') && !$('#inqName').value) $('#inqName').value = S.alias;
   $('#inquiryModal')?.classList.remove('hide');
 }
@@ -329,15 +358,40 @@ document.addEventListener('submit', async e => {
   if (e.target.id === 'inquiryForm') {
     e.preventDefault();
     const rawId = ($('#inqItemId')?.value || '').trim();
+    const isDesign = Boolean(rawId);
     const item_id = rawId && /^\d+$/.test(rawId) ? Number(rawId) : null;
+    const itemTitle = ($('#inqItemTitle')?.textContent || '').trim();
     const client_name = $('#inqName')?.value.trim();
     const contact_info = $('#inqContact')?.value.trim();
-    const inquiry_type = $('#inqType')?.value || 'encargo';
-    const notes = $('#inqNotes')?.value.trim();
 
-    if (!client_name || !contact_info || !notes) {
-      toast('Completa tu nombre, contacto y detalles');
-      return;
+    let inquiry_type = 'encargo';
+    let notes = '';
+
+    if (isDesign) {
+      const zone = $('#inqZone')?.value.trim();
+      const size = $('#inqSize')?.value.trim();
+      const availability = $('#inqAvailability')?.value.trim();
+
+      if (!client_name || !contact_info || !zone || !size || !availability) {
+        toast('Completa nombre, contacto, zona, tamaño y disponibilidad');
+        return;
+      }
+
+      inquiry_type = 'reserva_diseno';
+      notes = [
+        itemTitle ? `Diseño: ${itemTitle}` : '',
+        `Zona: ${zone}`,
+        `Tamaño: ${size}`,
+        `Disponibilidad: ${availability}`
+      ].filter(Boolean).join(' · ');
+    } else {
+      inquiry_type = $('#inqType')?.value || 'encargo';
+      notes = $('#inqNotes')?.value.trim();
+
+      if (!client_name || !contact_info || !notes) {
+        toast('Completa tu nombre, contacto y detalles');
+        return;
+      }
     }
 
     if (sb) {
@@ -361,7 +415,7 @@ document.addEventListener('submit', async e => {
       await loadAdmin();
       if (typeof renderAdmin === 'function') renderAdmin();
     }
-    toast('Solicitud enviada. Te responderé pronto.');
+    toast(isDesign ? 'Solicitud de reserva enviada. Te contactaré pronto.' : 'Solicitud enviada. Te responderé pronto.');
   }
 
   if (e.target.id === 'catalogItemForm' && sb) {
