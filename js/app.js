@@ -1,5 +1,3 @@
-const DEMO = false;
-
 function gain(xp = 0, sp = 0, noix = 0, label = '') {
   const prevRank = rankIdx();
   S.xp = Number(S.xp || 0) + Number(xp || 0);
