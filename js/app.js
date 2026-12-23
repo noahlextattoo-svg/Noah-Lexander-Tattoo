@@ -83,6 +83,23 @@ document.addEventListener('change', e => {
 });
 
 document.addEventListener('click', async e => {
+  const pickBtn = e.target.closest('[data-pick-avatar]');
+  if (pickBtn) {
+    const pickedId = pickBtn.dataset.pickAvatar || '';
+    const hidden = $('#myAvatarPreset');
+    if (hidden) hidden.value = pickedId;
+
+    const form = pickBtn.closest('#myProfileForm') || document;
+    form.querySelectorAll('[data-pick-avatar]').forEach(btn => {
+      const isSel = btn.dataset.pickAvatar === pickedId;
+      btn.classList.toggle('on', isSel);
+      btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+      btn.style.borderColor = isSel ? 'var(--ac, #22e6ff)' : 'rgba(255,255,255,.16)';
+      btn.style.background = isSel ? 'rgba(34,230,255,.14)' : 'rgba(255,255,255,.03)';
+    });
+    return;
+  }
+
   const t = e.target.closest('button');
   if (!t) return;
 
@@ -346,6 +363,10 @@ document.addEventListener('submit', async e => {
       image_url = sb.storage.from('catalog').getPublicUrl(path).data.publicUrl;
     }
 
+    if (image_url && !/^https?:\/\//i.test(image_url)) {
+      image_url = null;
+    }
+
     const payload = {
       title,
       category,
@@ -373,27 +394,13 @@ document.addEventListener('submit', async e => {
   if (e.target.id === 'myProfileForm') {
     e.preventDefault();
     const newName = $('#myName')?.value.trim();
-    let avatarUrl = $('#myAvatarUrl')?.value.trim() || null;
-    const fileInput = $('#myAvatarFile');
-    const file = fileInput?.files?.[0];
+    const rawPreset = ($('#myAvatarPreset')?.value || '').trim();
+    const validIds = new Set((typeof AVATARS !== 'undefined' ? AVATARS : []).map(a => a.id));
+    const avatarValue = validIds.has(rawPreset) ? `avatar:${rawPreset}` : null;
 
     if (!newName || newName.length < 2) {
       toast('El nombre necesita al menos 2 caracteres');
       return;
-    }
-
-    if (sb && file) {
-      const sessionUser = (await sb.auth.getUser()).data.user;
-      if (sessionUser) {
-        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-        const path = `${sessionUser.id}/avatar-${Date.now()}.${ext}`;
-        const up = await sb.storage.from('avatars').upload(path, file, { upsert: true });
-        if (up.error) {
-          toast('Error al subir foto: ' + up.error.message);
-          return;
-        }
-        avatarUrl = sb.storage.from('avatars').getPublicUrl(path).data.publicUrl;
-      }
     }
 
     if (sb) {
@@ -401,7 +408,7 @@ document.addEventListener('submit', async e => {
       if (sessionUser) {
         const { error } = await sb.from('profiles').update({
           username: newName,
-          avatar_url: avatarUrl
+          avatar_url: avatarValue
         }).eq('id', sessionUser.id);
         if (error) {
           toast('Error al guardar perfil: ' + error.message);
@@ -411,7 +418,7 @@ document.addEventListener('submit', async e => {
       }
     } else {
       S.alias = newName;
-      S.avatarUrl = avatarUrl;
+      S.avatarUrl = avatarValue || '';
     }
 
     toast('Perfil guardado');
@@ -422,7 +429,14 @@ document.addEventListener('submit', async e => {
     e.preventDefault();
     const uid = $('#epUser')?.value;
     const username = $('#epName')?.value.trim() || null;
-    const avatar_url = $('#epAvatar')?.value.trim() || null;
+    const rawAvatar = $('#epAvatar')?.value.trim() || '';
+    const validIds = new Set((typeof AVATARS !== 'undefined' ? AVATARS : []).map(a => a.id));
+    let avatar_url = null;
+    if (rawAvatar.startsWith('avatar:') && validIds.has(rawAvatar.slice('avatar:'.length))) {
+      avatar_url = rawAvatar;
+    } else if (/^https?:\/\//i.test(rawAvatar)) {
+      avatar_url = rawAvatar;
+    }
     const access_status = $('#epStatus')?.value || 'pending';
     const is_admin = $('#epAdmin')?.value === 'true';
     const rankRaw = $('#epRank')?.value;
