@@ -175,15 +175,15 @@
   </div>
 </div>
 
-<!-- MODAL DE ENCARGO / SOLICITUD DE DISEÑO -->
+<!-- MODAL DE ENCARGO / SOLICITUD DE RESERVA -->
 <div id="inquiryModal" class="modal-bg hide" role="dialog" aria-modal="true">
   <div class="panel modal-box">
     <div class="row">
-      <div class="tag" style="margin:0">SOLICITUD DE DISEÑO / ENCARGO</div>
+      <div id="inqTag" class="tag" style="margin:0">SOLICITUD DE DISEÑO / ENCARGO</div>
       <button class="btn sm" type="button" id="closeInquiryModal">CERRAR</button>
     </div>
     <h3 id="inqItemTitle" style="margin:8px 0 4px;font-size:17px">Encargo personalizado</h3>
-    <p class="mu" style="margin-bottom:12px">Cuéntame tu idea, tamaño aproximado, zona o qué pieza te interesa.</p>
+    <p id="inqSubtitle" class="mu" style="margin-bottom:12px">Cuéntame tu idea, tamaño aproximado, zona o qué pieza te interesa.</p>
     <form id="inquiryForm">
       <input type="hidden" id="inqItemId" value="">
       <label>Tu nombre o alias
@@ -192,17 +192,35 @@
       <label>Contacto (Instagram, WhatsApp o correo)
         <input id="inqContact" type="text" required placeholder="Ej. @tu_instagram o 600000000">
       </label>
-      <label>Tipo de solicitud
-        <select id="inqType">
-          <option value="tatuaje">Cita / Tatuaje de diseño</option>
-          <option value="diseno">Diseño personalizado</option>
-          <option value="grabado">Grabado a mano (cuadro, espejo, cristal)</option>
-          <option value="merch">Arte / Print / Merch</option>
-        </select>
-      </label>
-      <label>Detalles de tu idea
-        <textarea id="inqNotes" rows="4" required style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px;font:500 15px Rajdhani" placeholder="Tamaño en cm, zona del cuerpo, estilo, dedicatoria..."></textarea>
-      </label>
+
+      <!-- Modo reserva (diseño ya listo) -->
+      <div id="inqDesignFields" class="hide">
+        <label>Zona del cuerpo
+          <input id="inqZone" type="text" placeholder="Ej. Antebrazo, gemelo, costilla...">
+        </label>
+        <label>Tamaño aproximado
+          <input id="inqSize" type="text" placeholder="Ej. 12–15 cm">
+        </label>
+        <label>Disponibilidad
+          <input id="inqAvailability" type="text" placeholder="Ej. Tardes entre semana, sábados...">
+        </label>
+      </div>
+
+      <!-- Modo encargo general -->
+      <div id="inqCustomFields">
+        <label>Tipo de solicitud
+          <select id="inqType">
+            <option value="tatuaje">Cita / Tatuaje de diseño</option>
+            <option value="diseno">Diseño personalizado</option>
+            <option value="grabado">Grabado a mano (cuadro, espejo, cristal)</option>
+            <option value="merch">Arte / Print / Merch</option>
+          </select>
+        </label>
+        <label>Detalles de tu idea
+          <textarea id="inqNotes" rows="4" style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px;font:500 15px Rajdhani" placeholder="Tamaño en cm, zona del cuerpo, estilo, dedicatoria..."></textarea>
+        </label>
+      </div>
+
       <button class="btn ok" type="submit" style="margin-top:14px">ENVIAR SOLICITUD</button>
     </form>
   </div>
@@ -215,6 +233,6 @@
 <script src="js/config.js?v=6"></script>
 <script src="js/auth.js?v=6"></script>
 <script src="js/ui.js?v=9"></script>
-<script src="js/app.js?v=7"></script>
+<script src="js/app.js?v=8"></script>
 </body>
 </html>
