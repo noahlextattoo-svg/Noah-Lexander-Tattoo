@@ -67,19 +67,19 @@ function renderAvatarPickerHtml(currentAvatarUrl = '') {
     ? String(currentAvatarUrl).slice('avatar:'.length)
     : '';
   return `
-    <div class="adm-acts" style="margin-top:8px;">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px;">
       ${AVATARS.map(av => {
         const active = av.id === currentId;
         return `
           <button
             type="button"
-            class="btn sm ${active ? 'on' : ''}"
             data-pick-avatar="${esc(av.id)}"
             aria-pressed="${active ? 'true' : 'false'}"
-            style="border-color:${active ? 'var(--ac, #22e6ff)' : 'rgba(255,255,255,.16)'};background:${active ? 'rgba(34,230,255,.14)' : 'rgba(255,255,255,.03)'};"
+            class="panel"
+            style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px;cursor:pointer;border-color:${active ? '#a855f7' : 'rgba(255,255,255,.16)'};background:${active ? 'rgba(168,85,247,.16)' : 'rgba(255,255,255,.03)'};"
           >
-            ${av.svg ? `<span style="display:inline-flex;width:18px;height:18px;">${av.svg}</span>` : ''}
-            <span>${esc(av.label || av.id)}</span>
+            ${av.svg ? `<span style="display:inline-flex;width:44px;height:44px;">${av.svg}</span>` : ''}
+            <span class="mu" style="font-size:13px;font-weight:600;">${esc(av.label || av.id)}</span>
           </button>
         `;
       }).join('')}
@@ -120,87 +120,47 @@ function renderHome() {
   if (!box) return;
 
   const idx = rankIdx();
-  const rank = (typeof RANKS !== 'undefined' && RANKS[idx]) ? RANKS[idx] : { k: 'E', min: 0 };
+  const rank = (typeof RANKS !== 'undefined' && RANKS[idx]) ? RANKS[idx] : { k: 'E', min: 0, name: 'Iniciado' };
   const next = (typeof RANKS !== 'undefined' && RANKS[idx + 1]) ? RANKS[idx + 1] : null;
   const xp = Number(S.xp || 0);
+  const lvl = Math.max(1, Math.floor(xp / 250) + 1);
   const pct = next
     ? Math.max(0, Math.min(100, ((xp - Number(rank.min || 0)) / Math.max(1, Number(next.min || 1) - Number(rank.min || 0))) * 100))
     : 100;
 
-  const cat = Number(S.cat || 0);
-  const catKeys = (typeof CATKEYS !== 'undefined' && Array.isArray(CATKEYS)) ? CATKEYS : ['diaria', 'semanal', 'evento'];
-  const activeKey = catKeys[cat] || 'diaria';
-  const missions = (Array.isArray(S.missions) ? S.missions : []).filter(m => {
-    const mCat = Number(m.cat ?? 0);
-    return mCat === cat || norm(m.category) === activeKey;
-  });
-
-  const logs = Array.isArray(S.log) ? S.log : [];
+  const missions = Array.isArray(S.missions) ? S.missions : [];
+  const featured = missions.slice(0, 3);
 
   box.innerHTML = `
-    <div class="home-grid">
-      <div class="home-main">
-        <div class="panel">
-          <div class="row">
-            <div class="id">
-              ${renderAvatarHtml(S.avatarUrl, S.alias)}
-              <div>
-                <div class="tag" style="margin:0">FICHA DE CAZADOR</div>
-                <h2 class="orb" style="margin:2px 0;">${esc(S.alias || 'Cazador')}</h2>
-              </div>
-            </div>
-            <div class="rk">${esc(rank.k)}</div>
-          </div>
-          <div class="bar" style="margin-top:14px;"><i style="width:${pct}%"></i></div>
-          <div class="row mu" style="margin-top:6px;font-size:13px;">
-            <span>${xp} XP</span>
-            <span>${next ? `Siguiente: ${esc(next.k)} (${Number(next.min || 0)} XP)` : 'Rango máximo'}</span>
+    <div class="panel">
+      <div class="tag">CENTRO DE OPERACIONES</div>
+      <div class="row" style="align-items:center;">
+        <div class="id">
+          ${renderAvatarHtml(S.avatarUrl, S.alias)}
+          <div>
+            <div class="mu" style="font-size:14px;">Bienvenido de nuevo</div>
+            <h2 style="margin:2px 0;font-size:22px;">${esc(S.alias || 'Cazador')}</h2>
+            <div class="mu" style="font-size:15px;">Nivel ${lvl} · ${esc(rank.name || `Rango ${rank.k}`)}</div>
           </div>
         </div>
-
-        <div class="res">
-          <div class="panel"><b class="xp">${xp}</b><small>XP</small></div>
-          <div class="panel"><b class="sp">${Number(S.sp || 0)}</b><small>PH</small></div>
-          <div class="panel"><b class="nx">${Number(S.noix || 0)}</b><small>NOIX</small></div>
-        </div>
-
-        <div class="panel">
-          <div class="row" style="margin-bottom:10px;">
-            <strong class="orb">MISIONES ACTIVAS</strong>
-            <div class="tabs">
-              <button type="button" data-cat="0" class="${cat === 0 ? 'on' : ''}">DIARIAS</button>
-              <button type="button" data-cat="1" class="${cat === 1 ? 'on' : ''}">SEMANALES</button>
-              <button type="button" data-cat="2" class="${cat === 2 ? 'on' : ''}">EVENTOS</button>
-            </div>
-          </div>
-          <div class="ms">
-            ${missions.length ? missions.map(missionCardHtml).join('') : `<p class="mu">No hay misiones en esta categoría.</p>`}
-          </div>
-        </div>
+        <div class="rk">${esc(rank.k)}</div>
       </div>
-
-      <div class="home-side">
-        <div class="panel">
-          <div class="tag">ACCESOS RÁPIDOS</div>
-          <div class="adm-acts" style="margin-top:8px;">
-            <button class="btn sm ok" type="button" data-go="catalog">VER CATÁLOGO</button>
-            <button class="btn sm" type="button" data-open-inquiry="">ENCARGO A MEDIDA</button>
-            ${typeof DEMO !== 'undefined' && DEMO ? `<button class="btn sm" type="button" id="demoXp">+250 XP DEMO</button>` : ''}
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="tag">REGISTRO</div>
-          ${logs.length ? logs.slice(0, 12).map(entry => `
-            <div class="adm-row">
-              <div>
-                <strong>${esc(entry.title || entry.action || entry.message || 'Actividad')}</strong>
-                <div class="mu">${esc(entry.detail || entry.notes || '')}</div>
-              </div>
-            </div>
-          `).join('') : `<p class="mu">Sin actividad reciente.</p>`}
-        </div>
+      <div class="row" style="margin-top:14px;font-size:14px;">
+        <span class="mu">${next ? `Siguiente: ${esc(next.k)}` : 'Rango máximo'}</span>
+        <span class="orb" style="color:var(--ac,#22e6ff);">${xp} XP</span>
       </div>
+      <div class="bar" style="margin-top:8px;"><i style="width:${pct}%"></i></div>
+    </div>
+
+    <div class="res" style="margin-top:12px;">
+      <div class="panel"><b class="xp orb">${xp}</b><small>XP</small></div>
+      <div class="panel"><b class="sp orb">${Number(S.sp || 0)}</b><small>PUNTOS HAB.</small></div>
+      <div class="panel"><b class="nx orb">${Number(S.noix || 0)}</b><small>NOIX</small></div>
+    </div>
+
+    <div class="tag" style="margin:18px 0 10px;">MISIONES DESTACADAS</div>
+    <div class="ms">
+      ${featured.length ? featured.map(missionCardHtml).join('') : `<div class="panel"><p class="mu">No hay misiones destacadas todavía.</p></div>`}
     </div>
   `;
 }
@@ -208,14 +168,34 @@ function renderHome() {
 function renderMissionsScreen() {
   const box = $('#s-miss');
   if (!box) return;
-  const missions = Array.isArray(S.missions) ? S.missions : [];
+
+  const catNames = (typeof CATS !== 'undefined' && Array.isArray(CATS) && CATS.length)
+    ? CATS
+    : ['DIARIAS', 'SEMANALES', 'SECRETAS', 'EVENTOS', 'LOGROS', 'COMUNIDAD'];
+
+  const catKeys = (typeof CATKEYS !== 'undefined' && Array.isArray(CATKEYS) && CATKEYS.length)
+    ? CATKEYS
+    : ['diaria', 'semanal', 'secreta', 'evento', 'logro', 'comunidad'];
+
+  const activeCat = Number(S.cat || 0);
+  const activeKey = catKeys[activeCat] || 'diaria';
+
+  const missions = (Array.isArray(S.missions) ? S.missions : []).filter(m => {
+    const mCat = Number(m.cat ?? -1);
+    const mKey = norm(m.category || '');
+    return mCat === activeCat || mKey === activeKey;
+  });
+
   box.innerHTML = `
-    <div class="panel" style="margin-bottom:14px;">
-      <div class="tag">TABLÓN</div>
-      <h2 class="orb" style="margin:0;">MISIONES DEL SISTEMA</h2>
+    <div class="tabs" style="margin-bottom:14px;flex-wrap:wrap;">
+      ${catNames.map((name, i) => `
+        <button type="button" data-cat="${i}" class="${i === activeCat ? 'on' : ''}">${esc(String(name).toUpperCase())}</button>
+      `).join('')}
     </div>
     <div class="ms">
-      ${missions.length ? missions.map(missionCardHtml).join('') : `<div class="panel"><p class="mu">No hay misiones disponibles.</p></div>`}
+      ${missions.length
+        ? missions.map(missionCardHtml).join('')
+        : `<div class="panel"><p class="mu" style="margin:0;">No hay misiones en esta categoría todavía.</p></div>`}
     </div>
   `;
 }
@@ -263,56 +243,53 @@ function renderProfile() {
   const box = $('#s-prof');
   if (!box) return;
 
+  const idx = rankIdx();
+  const rank = (typeof RANKS !== 'undefined' && RANKS[idx]) ? RANKS[idx] : { k: 'E', min: 0 };
+  const lvl = Math.max(1, Math.floor(Number(S.xp || 0) / 250) + 1);
   const val = String(S.avatarUrl || '');
   const presetId = val.startsWith('avatar:') ? val.slice('avatar:'.length) : '';
 
   box.innerHTML = `
-    <div class="home-grid">
-      <div class="home-main">
-        <div class="panel">
-          <div class="row" style="margin-bottom:12px;">
-            <div class="id">
-              ${renderAvatarHtml(val, S.alias)}
-              <div>
-                <div class="tag" style="margin:0">PERFIL</div>
-                <h2 class="orb" style="margin:2px 0;">${esc(S.alias || 'Cazador')}</h2>
-              </div>
-            </div>
-            <button class="btn sm bad" type="button" id="out">CERRAR SESIÓN</button>
-          </div>
-
-          <form id="myProfileForm">
-            <label>Nombre de cazador
-              <input id="myName" value="${esc(S.alias || '')}" required>
-            </label>
-            <input type="hidden" id="myAvatarPreset" value="${esc(presetId)}">
-            <div style="margin-top:12px;">
-              <div class="mu" style="font-size:13px;font-weight:600;">Avatar predefinido</div>
-              ${renderAvatarPickerHtml(val)}
-            </div>
-            <div class="adm-acts" style="margin-top:14px;">
-              <button class="btn sm ok" type="submit">GUARDAR PERFIL</button>
-            </div>
-          </form>
+    <div class="panel" style="margin-bottom:12px;">
+      <div class="tag">FICHA DEL CAZADOR</div>
+      <div class="id">
+        ${renderAvatarHtml(val, S.alias)}
+        <div>
+          <h2 style="margin:2px 0;font-size:22px;">${esc(S.alias || 'Cazador')}</h2>
+          <div class="mu" style="font-size:15px;">Rango ${esc(rank.k)} · Nivel ${lvl}</div>
         </div>
       </div>
+    </div>
 
-      <div class="home-side">
-        <div class="panel">
-          <div class="tag">SEGURIDAD</div>
-          <form id="changePasswordForm">
-            <label>Nueva contraseña
-              <input id="newPass" type="password" minlength="6">
-            </label>
-            <label>Confirmar contraseña
-              <input id="newPassConfirm" type="password" minlength="6">
-            </label>
-            <div class="adm-acts" style="margin-top:14px;">
-              <button class="btn sm" type="submit">ACTUALIZAR CONTRASEÑA</button>
-            </div>
-          </form>
+    <div class="panel" style="margin-bottom:12px;">
+      <div class="tag">EDITAR MI PERFIL</div>
+      <form id="myProfileForm">
+        <label>Nombre de cazador
+          <input id="myName" value="${esc(S.alias || '')}" required>
+        </label>
+        <input type="hidden" id="myAvatarPreset" value="${esc(presetId)}">
+        <div style="margin-top:14px;">
+          <div class="mu" style="font-size:14px;font-weight:600;">Elige un emblema / avatar</div>
+          ${renderAvatarPickerHtml(val)}
         </div>
-      </div>
+        <button class="btn" type="submit" style="margin-top:14px;width:auto;">GUARDAR MI PERFIL</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <div class="tag">SEGURIDAD</div>
+      <form id="changePasswordForm">
+        <label>Nueva contraseña
+          <input id="newPass" type="password" minlength="6">
+        </label>
+        <label>Confirmar contraseña
+          <input id="newPassConfirm" type="password" minlength="6">
+        </label>
+        <div class="adm-acts" style="margin-top:14px;">
+          <button class="btn sm" type="submit">ACTUALIZAR CONTRASEÑA</button>
+          <button class="btn sm bad" type="button" id="out">CERRAR SESIÓN</button>
+        </div>
+      </form>
     </div>
   `;
 }
@@ -554,6 +531,9 @@ function renderAdmin() {
             <option value="0" ${Number(editing?.cat) === 0 ? 'selected' : ''}>Diaria</option>
             <option value="1" ${Number(editing?.cat) === 1 ? 'selected' : ''}>Semanal</option>
             <option value="2" ${Number(editing?.cat) === 2 ? 'selected' : ''}>Evento</option>
+            <option value="3" ${Number(editing?.cat) === 3 ? 'selected' : ''}>Secreta</option>
+            <option value="4" ${Number(editing?.cat) === 4 ? 'selected' : ''}>Logro</option>
+            <option value="5" ${Number(editing?.cat) === 5 ? 'selected' : ''}>Comunidad</option>
           </select>
         </label>
         <label>XP <input id="mXp" type="number" value="${Number(editing?.xp || 0)}"></label>
