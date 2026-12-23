@@ -61,6 +61,163 @@ function renderAvatarHtml(avatarUrl, alias = 'CZ', sizeClass = '') {
   return `<div class="av ${sizeClass}">${initials}</div>`;
 }
 
+function renderAvatarPickerHtml(currentAvatarUrl = '') {
+  if (typeof AVATARS === 'undefined' || !Array.isArray(AVATARS) || !AVATARS.length) return '';
+  const currentId = String(currentAvatarUrl || '').startsWith('avatar:')
+    ? String(currentAvatarUrl).slice('avatar:'.length)
+    : '';
+  return `
+    <div class="adm-acts" style="margin-top:8px;">
+      ${AVATARS.map(av => {
+        const active = av.id === currentId;
+        return `
+          <button
+            type="button"
+            class="btn sm ${active ? 'on' : ''}"
+            data-pick-avatar="${esc(av.id)}"
+            aria-pressed="${active ? 'true' : 'false'}"
+            style="border-color:${active ? 'var(--ac, #22e6ff)' : 'rgba(255,255,255,.16)'};background:${active ? 'rgba(34,230,255,.14)' : 'rgba(255,255,255,.03)'};"
+          >
+            ${av.svg ? `<span style="display:inline-flex;width:18px;height:18px;">${av.svg}</span>` : ''}
+            <span>${esc(av.label || av.id)}</span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+/* ============ MISIONES ============ */
+function missionCardHtml(m) {
+  const st = norm(m.state || 'disponible');
+  const isDone = st === 'completada' || st === 'completed' || st === 'approved';
+  const isPending = st === 'pendiente' || st === 'pending';
+
+  let actionBtn = `<button class="btn sm ok" type="button" data-ask="${esc(m.id)}">SOLICITAR</button>`;
+  if (isDone) actionBtn = `<span class="st completada">COMPLETADA</span>`;
+  else if (isPending) actionBtn = `<span class="st pending">PENDIENTE</span>`;
+
+  return `
+    <div class="panel">
+      <div class="row">
+        <div>
+          <strong class="orb">${esc(m.name || m.title || 'Misión')}</strong>
+          <div class="mu" style="margin-top:4px;">${esc(m.desc || m.description || '')}</div>
+        </div>
+        ${actionBtn}
+      </div>
+      <div class="rw" style="margin-top:10px;">
+        ${Number(m.xp || 0) ? `<span class="st xp">+${Number(m.xp)} XP</span>` : ''}
+        ${Number(m.sp || 0) ? `<span class="st sp">+${Number(m.sp)} PH</span>` : ''}
+        ${Number(m.noix || 0) ? `<span class="st nx">+${Number(m.noix)} NOIX</span>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderHome() {
+  const missions = Array.isArray(S.missions) ? S.missions : [];
+  const cat = Number(S.cat || 0);
+  const catKeys = (typeof CATKEYS !== 'undefined' && Array.isArray(CATKEYS)) ? CATKEYS : ['diaria', 'semanal', 'evento'];
+  const activeKey = catKeys[cat] || 'diaria';
+
+  const tabsEl = $('#homeCats') || $('#missionCats');
+  if (tabsEl) {
+    const labels = ['DIARIAS', 'SEMANALES', 'EVENTOS'];
+    tabsEl.innerHTML = labels.map((lbl, i) => `
+      <button type="button" data-cat="${i}" class="${i === cat ? 'on' : ''}">${lbl}</button>
+    `).join('');
+  }
+
+  const homeMissionsEl = $('#homeMissions') || $('#missionsList');
+  if (homeMissionsEl) {
+    const filtered = missions.filter(m => {
+      const mCat = Number(m.cat ?? 0);
+      return mCat === cat || norm(m.category) === activeKey;
+    });
+    homeMissionsEl.innerHTML = filtered.length
+      ? filtered.map(missionCardHtml).join('')
+      : `<div class="panel"><p class="mu">No hay misiones en esta categoría.</p></div>`;
+  }
+
+  const logEl = $('#activityLog') || $('#logList');
+  if (logEl) {
+    const logs = Array.isArray(S.log) ? S.log : [];
+    logEl.innerHTML = logs.length
+      ? logs.slice(0, 20).map(entry => `
+          <div class="adm-row">
+            <div>
+              <strong>${esc(entry.title || entry.action || entry.message || 'Actividad')}</strong>
+              <div class="mu">${esc(entry.detail || entry.notes || '')}</div>
+            </div>
+            <span class="mu">${esc(entry.created_at ? new Date(entry.created_at).toLocaleDateString() : '')}</span>
+          </div>
+        `).join('')
+      : `<p class="mu">Sin actividad reciente.</p>`;
+  }
+}
+
+function renderMissionsScreen() {
+  const box = $('#allMissions') || $('#s-missions .ms');
+  if (!box) return;
+  const missions = Array.isArray(S.missions) ? S.missions : [];
+  box.innerHTML = missions.length
+    ? missions.map(missionCardHtml).join('')
+    : `<div class="panel"><p class="mu">No hay misiones disponibles.</p></div>`;
+}
+
+/* ============ RANGOS ============ */
+function renderRanks() {
+  const box = $('#ranksList') || $('#s-ranks');
+  if (!box || typeof RANKS === 'undefined' || !Array.isArray(RANKS)) return;
+
+  const currentIdx = rankIdx();
+  const xp = Number(S.xp || 0);
+
+  box.innerHTML = RANKS.map((r, i) => {
+    const unlocked = xp >= Number(r.min || 0) || i <= currentIdx;
+    const isCur = i === currentIdx;
+    const isOpen = S.open === i;
+
+    const perks = Array.isArray(r.perks)
+      ? r.perks.map(p => `<li>${esc(p)}</li>`).join('')
+      : (r.desc ? `<p class="mu" style="margin:0;">${esc(r.desc)}</p>` : '');
+
+    return `
+      <button type="button" class="rank ${isCur ? 'cur' : ''} ${unlocked ? '' : 'lock'}" data-rk="${i}">
+        <div class="l">${esc(r.k)}</div>
+        <div style="flex:1;">
+          <div class="row">
+            <strong>${esc(r.name || `Rango ${r.k}`)}</strong>
+            <span class="mu">${Number(r.min || 0)} XP</span>
+          </div>
+          <div class="mu">${isCur ? 'Rango actual' : (unlocked ? 'Desbloqueado' : 'Bloqueado')}</div>
+        </div>
+      </button>
+      ${isOpen ? `<div class="det">${perks ? `<ul style="margin:0;padding-left:18px;">${perks}</ul>` : '<span class="mu">Sin detalles extra.</span>'}</div>` : ''}
+    `;
+  }).join('');
+}
+
+/* ============ PERFIL ============ */
+function renderProfile() {
+  if ($('#myName') && document.activeElement !== $('#myName')) {
+    $('#myName').value = S.alias || '';
+  }
+  const val = String(S.avatarUrl || '');
+  if ($('#myAvatarPreset')) {
+    $('#myAvatarPreset').value = val.startsWith('avatar:') ? val.slice('avatar:'.length) : '';
+  }
+  const pickerHost = $('#avatarPicker') || $('#myAvatarPicker');
+  if (pickerHost) {
+    pickerHost.innerHTML = renderAvatarPickerHtml(val);
+  }
+  const profAv = $('#profileAvatar');
+  if (profAv) {
+    profAv.innerHTML = renderAvatarHtml(val, S.alias);
+  }
+}
+
 /* ============ CATÁLOGO PORTFOLIO ============ */
 function renderCatalog() {
   const box = $('#catalogList') || $('#s-catalog');
@@ -378,14 +535,10 @@ function render() {
     $('#xpBar').style.width = `${pct}%`;
   }
 
-  if ($('#myName') && document.activeElement !== $('#myName')) {
-    $('#myName').value = S.alias || '';
-  }
-  if ($('#myAvatarPreset')) {
-    const val = String(S.avatarUrl || '');
-    $('#myAvatarPreset').value = val.startsWith('avatar:') ? val.slice('avatar:'.length) : '';
-  }
-
-  if (S.isAdmin) renderAdmin();
+  renderHome();
+  renderMissionsScreen();
+  renderRanks();
+  renderProfile();
   renderCatalog();
+  if (S.isAdmin) renderAdmin();
 }
