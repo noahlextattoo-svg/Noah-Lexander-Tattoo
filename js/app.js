@@ -68,7 +68,7 @@ function showAuthView(pending = false) {
   $('#app')?.classList.add('hide');
   $('#auth')?.classList.remove('hide');
   $('#pendingBanner')?.classList.toggle('hide', !pending);
-  setMode('login');
+  if (typeof setMode === 'function') setMode('login');
 }
 
 function openInquiryModal(itemId = '', itemTitle = '') {
@@ -104,7 +104,9 @@ document.addEventListener('click', async e => {
     return;
   }
 
-const t = e.target.closest('button, a, #btnOpenClub, #btnBackPublic, [data-go], [data-ccat], [data-open-inquiry], [data-redeem-item]');  if (!t) return;
+  const t = e.target.closest('button, a, #btnOpenClub, #btnBackPublic, [data-go], [data-ccat], [data-open-inquiry], [data-redeem-item]');
+  if (!t) return;
+
   if (t.id === 'btnOpenClub') {
     showAuthView(false);
     return;
@@ -657,6 +659,7 @@ async function loadRemote(user) {
   try {
     const p = await sb.from('profiles').select('*').eq('id', user.id).maybeSingle();
     if (!p.data) {
+      console.warn('loadRemote: perfil no encontrado para', user.id);
       await sb.auth.signOut();
       return false;
     }
@@ -678,6 +681,7 @@ async function loadRemote(user) {
     S.isAdmin = Boolean(access.isAdmin);
 
     if (!access.allowed) {
+      console.warn('loadRemote: acceso denegado', access);
       await sb.auth.signOut();
       return false;
     }
