@@ -116,113 +116,209 @@ function missionCardHtml(m) {
 }
 
 function renderHome() {
-  const missions = Array.isArray(S.missions) ? S.missions : [];
+  const box = $('#s-home');
+  if (!box) return;
+
+  const idx = rankIdx();
+  const rank = (typeof RANKS !== 'undefined' && RANKS[idx]) ? RANKS[idx] : { k: 'E', min: 0 };
+  const next = (typeof RANKS !== 'undefined' && RANKS[idx + 1]) ? RANKS[idx + 1] : null;
+  const xp = Number(S.xp || 0);
+  const pct = next
+    ? Math.max(0, Math.min(100, ((xp - Number(rank.min || 0)) / Math.max(1, Number(next.min || 1) - Number(rank.min || 0))) * 100))
+    : 100;
+
   const cat = Number(S.cat || 0);
   const catKeys = (typeof CATKEYS !== 'undefined' && Array.isArray(CATKEYS)) ? CATKEYS : ['diaria', 'semanal', 'evento'];
   const activeKey = catKeys[cat] || 'diaria';
+  const missions = (Array.isArray(S.missions) ? S.missions : []).filter(m => {
+    const mCat = Number(m.cat ?? 0);
+    return mCat === cat || norm(m.category) === activeKey;
+  });
 
-  const tabsEl = $('#homeCats') || $('#missionCats');
-  if (tabsEl) {
-    const labels = ['DIARIAS', 'SEMANALES', 'EVENTOS'];
-    tabsEl.innerHTML = labels.map((lbl, i) => `
-      <button type="button" data-cat="${i}" class="${i === cat ? 'on' : ''}">${lbl}</button>
-    `).join('');
-  }
+  const logs = Array.isArray(S.log) ? S.log : [];
 
-  const homeMissionsEl = $('#homeMissions') || $('#missionsList');
-  if (homeMissionsEl) {
-    const filtered = missions.filter(m => {
-      const mCat = Number(m.cat ?? 0);
-      return mCat === cat || norm(m.category) === activeKey;
-    });
-    homeMissionsEl.innerHTML = filtered.length
-      ? filtered.map(missionCardHtml).join('')
-      : `<div class="panel"><p class="mu">No hay misiones en esta categoría.</p></div>`;
-  }
-
-  const logEl = $('#activityLog') || $('#logList');
-  if (logEl) {
-    const logs = Array.isArray(S.log) ? S.log : [];
-    logEl.innerHTML = logs.length
-      ? logs.slice(0, 20).map(entry => `
-          <div class="adm-row">
-            <div>
-              <strong>${esc(entry.title || entry.action || entry.message || 'Actividad')}</strong>
-              <div class="mu">${esc(entry.detail || entry.notes || '')}</div>
+  box.innerHTML = `
+    <div class="home-grid">
+      <div class="home-main">
+        <div class="panel">
+          <div class="row">
+            <div class="id">
+              ${renderAvatarHtml(S.avatarUrl, S.alias)}
+              <div>
+                <div class="tag" style="margin:0">FICHA DE CAZADOR</div>
+                <h2 class="orb" style="margin:2px 0;">${esc(S.alias || 'Cazador')}</h2>
+              </div>
             </div>
-            <span class="mu">${esc(entry.created_at ? new Date(entry.created_at).toLocaleDateString() : '')}</span>
+            <div class="rk">${esc(rank.k)}</div>
           </div>
-        `).join('')
-      : `<p class="mu">Sin actividad reciente.</p>`;
-  }
+          <div class="bar" style="margin-top:14px;"><i style="width:${pct}%"></i></div>
+          <div class="row mu" style="margin-top:6px;font-size:13px;">
+            <span>${xp} XP</span>
+            <span>${next ? `Siguiente: ${esc(next.k)} (${Number(next.min || 0)} XP)` : 'Rango máximo'}</span>
+          </div>
+        </div>
+
+        <div class="res">
+          <div class="panel"><b class="xp">${xp}</b><small>XP</small></div>
+          <div class="panel"><b class="sp">${Number(S.sp || 0)}</b><small>PH</small></div>
+          <div class="panel"><b class="nx">${Number(S.noix || 0)}</b><small>NOIX</small></div>
+        </div>
+
+        <div class="panel">
+          <div class="row" style="margin-bottom:10px;">
+            <strong class="orb">MISIONES ACTIVAS</strong>
+            <div class="tabs">
+              <button type="button" data-cat="0" class="${cat === 0 ? 'on' : ''}">DIARIAS</button>
+              <button type="button" data-cat="1" class="${cat === 1 ? 'on' : ''}">SEMANALES</button>
+              <button type="button" data-cat="2" class="${cat === 2 ? 'on' : ''}">EVENTOS</button>
+            </div>
+          </div>
+          <div class="ms">
+            ${missions.length ? missions.map(missionCardHtml).join('') : `<p class="mu">No hay misiones en esta categoría.</p>`}
+          </div>
+        </div>
+      </div>
+
+      <div class="home-side">
+        <div class="panel">
+          <div class="tag">ACCESOS RÁPIDOS</div>
+          <div class="adm-acts" style="margin-top:8px;">
+            <button class="btn sm ok" type="button" data-go="catalog">VER CATÁLOGO</button>
+            <button class="btn sm" type="button" data-open-inquiry="">PEDIR CITA / ENCARGO</button>
+            ${typeof DEMO !== 'undefined' && DEMO ? `<button class="btn sm" type="button" id="demoXp">+250 XP DEMO</button>` : ''}
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="tag">REGISTRO</div>
+          ${logs.length ? logs.slice(0, 12).map(entry => `
+            <div class="adm-row">
+              <div>
+                <strong>${esc(entry.title || entry.action || entry.message || 'Actividad')}</strong>
+                <div class="mu">${esc(entry.detail || entry.notes || '')}</div>
+              </div>
+            </div>
+          `).join('') : `<p class="mu">Sin actividad reciente.</p>`}
+        </div>
+      </div>
+    </div>
+  `;
 }
 
 function renderMissionsScreen() {
-  const box = $('#allMissions') || $('#s-missions .ms');
+  const box = $('#s-miss');
   if (!box) return;
   const missions = Array.isArray(S.missions) ? S.missions : [];
-  box.innerHTML = missions.length
-    ? missions.map(missionCardHtml).join('')
-    : `<div class="panel"><p class="mu">No hay misiones disponibles.</p></div>`;
+  box.innerHTML = `
+    <div class="panel" style="margin-bottom:14px;">
+      <div class="tag">TABLÓN</div>
+      <h2 class="orb" style="margin:0;">MISIONES DEL SISTEMA</h2>
+    </div>
+    <div class="ms">
+      ${missions.length ? missions.map(missionCardHtml).join('') : `<div class="panel"><p class="mu">No hay misiones disponibles.</p></div>`}
+    </div>
+  `;
 }
 
 /* ============ RANGOS ============ */
 function renderRanks() {
-  const box = $('#ranksList') || $('#s-ranks');
+  const box = $('#s-rank');
   if (!box || typeof RANKS === 'undefined' || !Array.isArray(RANKS)) return;
 
   const currentIdx = rankIdx();
   const xp = Number(S.xp || 0);
 
-  box.innerHTML = RANKS.map((r, i) => {
-    const unlocked = xp >= Number(r.min || 0) || i <= currentIdx;
-    const isCur = i === currentIdx;
-    const isOpen = S.open === i;
+  box.innerHTML = `
+    <div class="panel" style="margin-bottom:12px;">
+      <div class="tag">JERARQUÍA</div>
+      <h2 class="orb" style="margin:0;">RANGOS DE CAZADOR</h2>
+    </div>
+    ${RANKS.map((r, i) => {
+      const unlocked = xp >= Number(r.min || 0) || i <= currentIdx;
+      const isCur = i === currentIdx;
+      const isOpen = S.open === i;
+      const perks = Array.isArray(r.perks)
+        ? `<ul style="margin:0;padding-left:18px;">${r.perks.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`
+        : `<span class="mu">${esc(r.desc || 'Sin detalles extra.')}</span>`;
 
-    const perks = Array.isArray(r.perks)
-      ? r.perks.map(p => `<li>${esc(p)}</li>`).join('')
-      : (r.desc ? `<p class="mu" style="margin:0;">${esc(r.desc)}</p>` : '');
-
-    return `
-      <button type="button" class="rank ${isCur ? 'cur' : ''} ${unlocked ? '' : 'lock'}" data-rk="${i}">
-        <div class="l">${esc(r.k)}</div>
-        <div style="flex:1;">
-          <div class="row">
-            <strong>${esc(r.name || `Rango ${r.k}`)}</strong>
-            <span class="mu">${Number(r.min || 0)} XP</span>
+      return `
+        <button type="button" class="rank ${isCur ? 'cur' : ''} ${unlocked ? '' : 'lock'}" data-rk="${i}">
+          <div class="l">${esc(r.k)}</div>
+          <div style="flex:1;">
+            <div class="row">
+              <strong>${esc(r.name || `Rango ${r.k}`)}</strong>
+              <span class="mu">${Number(r.min || 0)} XP</span>
+            </div>
+            <div class="mu">${isCur ? 'Rango actual' : (unlocked ? 'Desbloqueado' : 'Bloqueado')}</div>
           </div>
-          <div class="mu">${isCur ? 'Rango actual' : (unlocked ? 'Desbloqueado' : 'Bloqueado')}</div>
-        </div>
-      </button>
-      ${isOpen ? `<div class="det">${perks ? `<ul style="margin:0;padding-left:18px;">${perks}</ul>` : '<span class="mu">Sin detalles extra.</span>'}</div>` : ''}
-    `;
-  }).join('');
+        </button>
+        ${isOpen ? `<div class="det">${perks}</div>` : ''}
+      `;
+    }).join('')}
+  `;
 }
 
 /* ============ PERFIL ============ */
 function renderProfile() {
-  if ($('#myName') && document.activeElement !== $('#myName')) {
-    $('#myName').value = S.alias || '';
-  }
-  const val = String(S.avatarUrl || '');
-  if ($('#myAvatarPreset')) {
-    $('#myAvatarPreset').value = val.startsWith('avatar:') ? val.slice('avatar:'.length) : '';
-  }
-  const pickerHost = $('#avatarPicker') || $('#myAvatarPicker');
-  if (pickerHost) {
-    pickerHost.innerHTML = renderAvatarPickerHtml(val);
-  }
-  const profAv = $('#profileAvatar');
-  if (profAv) {
-    profAv.innerHTML = renderAvatarHtml(val, S.alias);
-  }
-}
-
-/* ============ CATÁLOGO PORTFOLIO ============ */
-function renderCatalog() {
-  const box = $('#catalogList') || $('#s-catalog');
+  const box = $('#s-prof');
   if (!box) return;
 
+  const val = String(S.avatarUrl || '');
+  const presetId = val.startsWith('avatar:') ? val.slice('avatar:'.length) : '';
+
+  box.innerHTML = `
+    <div class="home-grid">
+      <div class="home-main">
+        <div class="panel">
+          <div class="row" style="margin-bottom:12px;">
+            <div class="id">
+              ${renderAvatarHtml(val, S.alias)}
+              <div>
+                <div class="tag" style="margin:0">PERFIL</div>
+                <h2 class="orb" style="margin:2px 0;">${esc(S.alias || 'Cazador')}</h2>
+              </div>
+            </div>
+            <button class="btn sm bad" type="button" id="out">CERRAR SESIÓN</button>
+          </div>
+
+          <form id="myProfileForm">
+            <label>Nombre de cazador
+              <input id="myName" value="${esc(S.alias || '')}" required>
+            </label>
+            <input type="hidden" id="myAvatarPreset" value="${esc(presetId)}">
+            <div style="margin-top:12px;">
+              <div class="mu" style="font-size:13px;font-weight:600;">Avatar predefinido</div>
+              ${renderAvatarPickerHtml(val)}
+            </div>
+            <div class="adm-acts" style="margin-top:14px;">
+              <button class="btn sm ok" type="submit">GUARDAR PERFIL</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="home-side">
+        <div class="panel">
+          <div class="tag">SEGURIDAD</div>
+          <form id="changePasswordForm">
+            <label>Nueva contraseña
+              <input id="newPass" type="password" minlength="6">
+            </label>
+            <label>Confirmar contraseña
+              <input id="newPassConfirm" type="password" minlength="6">
+            </label>
+            <div class="adm-acts" style="margin-top:14px;">
+              <button class="btn sm" type="submit">ACTUALIZAR CONTRASEÑA</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ============ CATÁLOGO PORTFOLIO (PÚBLICO Y PRIVADO) ============ */
+function buildCatalogHtml() {
   const items = Array.isArray(S.catalogItems) ? S.catalogItems : [];
   const cat = S.catalogCat === 'tattoos' ? 'tattoos' : 'disenos';
   const filtered = items.filter(i => norm(i.category || 'disenos') === cat);
@@ -235,26 +331,27 @@ function renderCatalog() {
   `;
 
   if (!filtered.length) {
-    box.innerHTML = navHtml + `<div class="panel"><p class="mu">No hay elementos en esta sección todavía.</p></div>`;
-    return;
+    return navHtml + `<div class="panel"><p class="mu">No hay elementos en esta sección todavía.</p></div>`;
   }
 
   const cardsHtml = filtered.map(item => {
     const isDesign = cat === 'disenos';
     const noixReward = Number(item.noix_cost || 0);
     const imgHtml = item.image_url
-      ? `<img src="${esc(item.image_url)}" alt="${esc(item.title || 'Pieza')}" loading="lazy" style="width:100%;max-height:320px;object-fit:cover;border-radius:12px;margin-bottom:10px;border:1px solid var(--line);">`
+      ? `<img src="${esc(item.image_url)}" alt="${esc(item.title || 'Pieza')}" class="cat-img" loading="lazy">`
       : '';
 
     return `
-      <article class="panel">
-        ${imgHtml}
-        <div class="row">
-          <span class="tag">${isDesign ? 'DISEÑO DISPONIBLE' : 'TATUAJE REALIZADO'}</span>
-          ${isDesign && noixReward > 0 ? `<span class="st nx">+${noixReward} NOIX AL TATUARTE</span>` : ''}
+      <article class="panel cat-card">
+        <div>
+          ${imgHtml}
+          <div class="row" style="margin-top:8px;">
+            <span class="tag">${isDesign ? 'DISEÑO DISPONIBLE' : 'TATUAJE REALIZADO'}</span>
+            ${isDesign && noixReward > 0 ? `<span class="st nx">+${noixReward} NOIX AL TATUARTE</span>` : ''}
+          </div>
+          <h3 class="orb" style="margin:6px 0;">${esc(item.title || 'Sin título')}</h3>
+          <p class="mu" style="margin:0;">${esc(item.description || '')}</p>
         </div>
-        <h3 class="orb" style="margin:6px 0;">${esc(item.title || 'Sin título')}</h3>
-        <p class="mu" style="margin:0 0 12px;">${esc(item.description || '')}</p>
         ${isDesign
           ? `<button class="btn sm ok" type="button" data-open-inquiry="${esc(item.id)}" data-item-title="${esc(item.title)}">SOLICITAR CITA / RESERVAR</button>`
           : ''
@@ -263,12 +360,18 @@ function renderCatalog() {
     `;
   }).join('');
 
-  box.innerHTML = navHtml + cardsHtml;
+  return navHtml + `<div class="cat-grid">${cardsHtml}</div>`;
+}
+
+function renderCatalog() {
+  const html = buildCatalogHtml();
+  if ($('#s-catalog-pub')) $('#s-catalog-pub').innerHTML = html;
+  if ($('#s-catalog')) $('#s-catalog').innerHTML = html;
 }
 
 /* ============ PANEL ADMIN RECOGIDO ============ */
 function renderAdmin() {
-  const host = $('#adminContent') || $('#s-admin');
+  const host = $('#s-admin');
   if (!host) return;
 
   const tab = S.adminTab || 'access';
@@ -516,23 +619,9 @@ function renderAdmin() {
 function render() {
   const idx = rankIdx();
   const rank = (typeof RANKS !== 'undefined' && RANKS[idx]) ? RANKS[idx] : { k: 'E', min: 0 };
-  const next = (typeof RANKS !== 'undefined' && RANKS[idx + 1]) ? RANKS[idx + 1] : null;
 
-  if ($('#alias')) $('#alias').textContent = S.alias || 'Cazador';
-  if ($('#rankBadge')) $('#rankBadge').textContent = rank.k;
-  if ($('#xpVal')) $('#xpVal').textContent = Number(S.xp || 0);
-  if ($('#spVal')) $('#spVal').textContent = Number(S.sp || 0);
-  if ($('#noixVal')) $('#noixVal').textContent = Number(S.noix || 0);
-
-  if ($('#avatarBox')) {
-    $('#avatarBox').innerHTML = renderAvatarHtml(S.avatarUrl, S.alias);
-  }
-
-  if ($('#xpBar')) {
-    const pct = next
-      ? Math.max(0, Math.min(100, ((Number(S.xp || 0) - Number(rank.min || 0)) / Math.max(1, Number(next.min || 1) - Number(rank.min || 0))) * 100))
-      : 100;
-    $('#xpBar').style.width = `${pct}%`;
+  if ($('#sideRankLine')) {
+    $('#sideRankLine').textContent = `Rango ${rank.k} · ${Number(S.xp || 0)} XP`;
   }
 
   renderHome();
