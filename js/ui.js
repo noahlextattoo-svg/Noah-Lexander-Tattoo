@@ -227,6 +227,41 @@ function render() {
       </div>
       <button class="btn sm ok" type="submit" style="margin-top:12px">GUARDAR MI PERFIL</button>
      </form></div>
+     $('#s-prof').innerHTML = `
+    <div class="panel"><div class="tag">FICHA DEL CAZADOR</div>
+     <div class="id">${avatarHtml(S.alias, S.avatarUrl)}<div style="flex:1"><h2 style="font-size:20px">${esc(S.alias)}</h2>
+     <div class="mu">Rango ${cur.k} · Nivel ${level()}</div></div></div></div>
+    <div class="panel"><div class="tag">EDITAR MI PERFIL</div>
+     <form id="myProfileForm">
+      <label>Nombre de cazador
+        <input id="myName" type="text" value="${esc(S.alias || '')}" required>
+      </label>
+      <input type="hidden" id="myAvatarPreset" value="${esc(activePresetId)}">
+      <div style="margin-top:10px">
+        <div class="mu" style="margin-bottom:6px">Elige un emblema / avatar</div>
+        <div class="av-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px">
+          ${avatarPickerHtml}
+        </div>
+      </div>
+      <button class="btn sm ok" type="submit" style="margin-top:12px">GUARDAR MI PERFIL</button>
+     </form></div>
+    <div class="panel"><div class="tag">SEGURIDAD · CONTRASEÑA</div>
+     <form id="changePasswordForm">
+      <label>Nueva contraseña
+        <input id="newPass" type="password" minlength="6" autocomplete="new-password" placeholder="Mínimo 6 caracteres" required>
+      </label>
+      <label>Confirmar nueva contraseña
+        <input id="newPassConfirm" type="password" minlength="6" autocomplete="new-password" placeholder="Repite la contraseña" required>
+      </label>
+      <button class="btn sm ok" type="submit" style="margin-top:12px">ACTUALIZAR CONTRASEÑA</button>
+     </form></div>
+    ${resHTML}
+    <div class="panel"><div class="tag">ESTADÍSTICAS</div>
+     <div class="row"><span>Misiones completadas</span><b>${done()}</b></div>
+     <div class="row"><span>XP total</span><b class="xp">${S.xp}</b></div></div>
+    <div class="panel"><div class="tag">HISTORIAL</div>${S.log.length ? S.log.map(l => `<div class="row mu"><span>${esc(l.t)}</span><span>${esc(l.d)}</span></div>`).join('') : '<span class="mu">Sin movimientos todavía.</span>'}</div>
+    ${DEMO ? '<button class="btn" id="demoXp">DEMO: +250 XP</button>' : ''}
+    <button class="btn" id="out" style="border-color:var(--re);color:var(--re)">CERRAR SESIÓN</button>`;
     ${resHTML}
     <div class="panel"><div class="tag">ESTADÍSTICAS</div>
      <div class="row"><span>Misiones completadas</span><b>${done()}</b></div>
