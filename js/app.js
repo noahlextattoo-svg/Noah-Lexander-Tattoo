@@ -17,7 +17,11 @@ function enter() {
   $('#auth')?.classList.add('hide');
   $('#app')?.classList.remove('hide');
   $('#adminNav')?.classList.toggle('hide', !S.isAdmin);
-  loadCatalog().then(() => render());
+
+  const tasks = [loadCatalog()];
+  if (S.isAdmin) tasks.push(loadAdmin());
+
+  Promise.all(tasks).then(() => render());
 }
 
 async function logout() {
@@ -50,6 +54,14 @@ async function loadAdmin() {
     sb.from('mission_requests').select('*').eq('status', 'pending').order('id', { ascending: false }),
     sb.from('catalog_inquiries').select('*').order('created_at', { ascending: false })
   ]);
+
+  if (uRes.error) console.warn('loadAdmin profiles error:', uRes.error.message, uRes.error);
+  if (rRes.error) console.warn('loadAdmin requests error:', rRes.error.message, rRes.error);
+  if (iqRes.error) {
+    console.warn('loadAdmin inquiries error:', iqRes.error.message, iqRes.error);
+    toast('No se pudieron cargar los encargos: ' + iqRes.error.message);
+  }
+
   if (Array.isArray(uRes.data)) S.adminUsers = uRes.data;
   if (Array.isArray(rRes.data)) S.pendingRequests = rRes.data;
   if (Array.isArray(iqRes.data)) S.catalogInquiries = iqRes.data;
@@ -158,6 +170,7 @@ document.addEventListener('click', async e => {
 
     toast('Canje registrado. Te contactaré pronto.');
     await loadRemote(u);
+    if (S.isAdmin) await loadAdmin();
     render();
     return;
   }
@@ -186,6 +199,7 @@ document.addEventListener('click', async e => {
   }
   if (t.dataset.atab) {
     S.adminTab = t.dataset.atab;
+    if (S.isAdmin) await loadAdmin();
     if (typeof renderAdmin === 'function') renderAdmin();
   }
   if (t.dataset.editUser) {
@@ -313,7 +327,8 @@ document.addEventListener('click', async e => {
 document.addEventListener('submit', async e => {
   if (e.target.id === 'inquiryForm') {
     e.preventDefault();
-    const item_id = $('#inqItemId')?.value ? Number($('#inqItemId').value) : null;
+    const rawId = ($('#inqItemId')?.value || '').trim();
+    const item_id = rawId && /^\d+$/.test(rawId) ? Number(rawId) : null;
     const client_name = $('#inqName')?.value.trim();
     const contact_info = $('#inqContact')?.value.trim();
     const inquiry_type = $('#inqType')?.value || 'encargo';
@@ -330,7 +345,8 @@ document.addEventListener('submit', async e => {
         client_name,
         contact_info,
         inquiry_type,
-        notes
+        notes,
+        status: 'pending'
       });
       if (error) {
         toast('Error al enviar solicitud: ' + error.message);
@@ -340,6 +356,10 @@ document.addEventListener('submit', async e => {
 
     $('#inquiryForm').reset();
     $('#inquiryModal')?.classList.add('hide');
+    if (S.isAdmin) {
+      await loadAdmin();
+      if (typeof renderAdmin === 'function') renderAdmin();
+    }
     toast('Solicitud enviada. Te responderé pronto.');
   }
 
