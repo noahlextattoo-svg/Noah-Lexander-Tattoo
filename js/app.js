@@ -1,33 +1,3 @@
-/* ============ ESTADO Y SUPABASE ============ */
-const DEMO = typeof DEMO_MODE !== 'undefined' ? DEMO_MODE : false;
-const sb = (typeof supabase !== 'undefined' && typeof SUPABASE_URL !== 'undefined' && typeof SUPABASE_ANON_KEY !== 'undefined' && SUPABASE_URL && SUPABASE_ANON_KEY)
-  ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-  : null;
-
-const S = window.S || {
-  alias: 'Cazador',
-  avatarUrl: '',
-  manualRank: null,
-  xp: 0,
-  sp: 0,
-  noix: 0,
-  isAdmin: false,
-  cat: 0,
-  open: null,
-  adminTab: 'access',
-  editUserId: null,
-  editingMissionId: null,
-  editingCatalogId: null,
-  catalogCat: 'all',
-  catalogItems: [],
-  catalogInquiries: [],
-  adminUsers: [],
-  pendingRequests: [],
-  missions: [],
-  log: []
-};
-window.S = S;
-
 function gain(xp = 0, sp = 0, noix = 0, label = '') {
   const prevRank = rankIdx();
   S.xp = Number(S.xp || 0) + Number(xp || 0);
@@ -98,9 +68,9 @@ function showAuthView(pending = false) {
 }
 
 function openInquiryModal(itemId = '', itemTitle = '') {
-  if ($('#inqItemId')) $('#inqItemId').value = itemId || '';
-  if ($('#inqItemTitle')) $('#inqItemTitle').textContent = itemTitle ? `Sobre: ${itemTitle}` : 'Encargo o diseño personalizado';
-  if (S.alias && $('#inqName') && !$('#inqName').value) $('#inqName').value = S.alias;
+  $('#inqItemId').value = itemId || '';
+  $('#inqItemTitle').textContent = itemTitle ? `Sobre: ${itemTitle}` : 'Encargo o diseño personalizado';
+  if (S.alias && !$('#inqName').value) $('#inqName').value = S.alias;
   $('#inquiryModal')?.classList.remove('hide');
 }
 
@@ -124,8 +94,8 @@ document.addEventListener('click', async e => {
       const isSel = btn.dataset.pickAvatar === pickedId;
       btn.classList.toggle('on', isSel);
       btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
-      btn.style.borderColor = isSel ? 'var(--ac, #a855f7)' : 'rgba(255,255,255,.16)';
-      btn.style.background = isSel ? 'rgba(168,85,247,.18)' : 'rgba(255,255,255,.03)';
+      btn.style.borderColor = isSel ? 'var(--ac, #22e6ff)' : 'rgba(255,255,255,.16)';
+      btn.style.background = isSel ? 'rgba(34,230,255,.14)' : 'rgba(255,255,255,.03)';
     });
     return;
   }
@@ -537,7 +507,7 @@ document.addEventListener('submit', async e => {
     const payload = {
       title,
       description: desc,
-      category: (typeof CATKEYS !== 'undefined' ? CATKEYS[cat] : 'diaria') || 'diaria',
+      category: CATKEYS[cat] || 'diaria',
       xp_reward: xp,
       skill_points: sp,
       noix,
@@ -595,43 +565,39 @@ document.addEventListener('submit', async e => {
 let mode = 'login';
 function setMode(m) {
   mode = m;
-  if ($('#aErr')) $('#aErr').textContent = '';
+  $('#aErr').textContent = '';
   const t = {
     login: ['Entra en tu ficha de cazador.', 'ENTRAR', 'Crear una ficha nueva', 'He olvidado mi contraseña'],
     reg: ['Crea tu ficha para entrar en el sistema.', 'CREAR MI FICHA', 'Ya tengo ficha: iniciar sesión', 'He olvidado mi contraseña'],
     rec: ['Te enviaremos un enlace para elegir otra contraseña.', 'ENVIAR ENLACE', 'Volver a iniciar sesión', ''],
     new: ['Elige tu nueva contraseña.', 'GUARDAR CONTRASEÑA', '', '']
   }[m];
-  if ($('#aSub')) $('#aSub').textContent = t[0];
-  if ($('#aGo')) $('#aGo').textContent = t[1];
+  $('#aSub').textContent = t[0];
+  $('#aGo').textContent = t[1];
   const a = $('#lkA'), b = $('#lkB');
-  if (a) {
-    a.textContent = t[2];
-    a.classList.toggle('hide', !t[2]);
-    a.onclick = () => setMode(m === 'login' ? 'reg' : 'login');
-  }
-  if (b) {
-    b.textContent = t[3];
-    b.classList.toggle('hide', !t[3]);
-    b.onclick = () => setMode('rec');
-  }
-  $('#fAlias')?.classList.toggle('hide', m !== 'reg');
-  $('#fMail')?.classList.toggle('hide', m === 'new');
-  $('#fPass')?.classList.toggle('hide', m === 'rec');
-  if ($('#iPass')) $('#iPass').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+  a.textContent = t[2];
+  b.textContent = t[3];
+  a.classList.toggle('hide', !t[2]);
+  b.classList.toggle('hide', !t[3]);
+  a.onclick = () => setMode(m === 'login' ? 'reg' : 'login');
+  b.onclick = () => setMode('rec');
+  $('#fAlias').classList.toggle('hide', m !== 'reg');
+  $('#fMail').classList.toggle('hide', m === 'new');
+  $('#fPass').classList.toggle('hide', m === 'rec');
+  $('#iPass').autocomplete = m === 'login' ? 'current-password' : 'new-password';
 }
 
 $('#aForm')?.addEventListener('submit', async e => {
   e.preventDefault();
   const err = $('#aErr');
-  if (err) err.textContent = '';
-  const mail = ($('#iMail')?.value || '').trim(), pass = $('#iPass')?.value || '', alias = ($('#iAlias')?.value || '').trim();
+  err.textContent = '';
+  const mail = $('#iMail').value.trim(), pass = $('#iPass').value, alias = $('#iAlias').value.trim();
   if (mode === 'reg' && alias.length < 3) {
-    if (err) err.textContent = 'El nombre de cazador necesita al menos 3 caracteres.';
+    err.textContent = 'El nombre de cazador necesita al menos 3 caracteres.';
     return;
   }
   if (mode !== 'rec' && pass.length < 6) {
-    if (err) err.textContent = 'La contraseña necesita al menos 6 caracteres.';
+    err.textContent = 'La contraseña necesita al menos 6 caracteres.';
     return;
   }
   if (DEMO) {
@@ -639,7 +605,7 @@ $('#aForm')?.addEventListener('submit', async e => {
     enter();
     return;
   }
-  if ($('#aGo')) $('#aGo').disabled = true;
+  $('#aGo').disabled = true;
   try {
     let r;
     if (mode === 'login') {
@@ -651,13 +617,13 @@ $('#aForm')?.addEventListener('submit', async e => {
       }
     } else if (mode === 'reg') {
       r = await sb.auth.signUp({ email: mail, password: pass, options: { data: { alias } } });
-      if (!r.error && err) {
+      if (!r.error) {
         err.style.color = 'var(--ok)';
         err.textContent = 'Ficha creada. Queda pendiente de aprobación por el estudio.';
       }
     } else if (mode === 'rec') {
       r = await sb.auth.resetPasswordForEmail(mail, { redirectTo: location.href.split('#')[0] });
-      if (!r.error && err) {
+      if (!r.error) {
         err.style.color = 'var(--ok)';
         err.textContent = 'Enlace enviado. Revisa tu correo.';
       }
@@ -665,17 +631,15 @@ $('#aForm')?.addEventListener('submit', async e => {
       r = await sb.auth.updateUser({ password: pass });
       if (!r.error) toast('Contraseña actualizada');
     }
-    if (r?.error && err) {
+    if (r.error) {
       err.style.color = 'var(--re)';
       err.textContent = 'No se pudo completar: ' + r.error.message;
     }
   } catch (x) {
-    if (err) {
-      err.style.color = 'var(--re)';
-      err.textContent = 'Error de conexión. Inténtalo de nuevo.';
-    }
+    err.style.color = 'var(--re)';
+    err.textContent = 'Error de conexión. Inténtalo de nuevo.';
   }
-  if ($('#aGo')) $('#aGo').disabled = false;
+  $('#aGo').disabled = false;
 });
 
 async function loadRemote(user) {
