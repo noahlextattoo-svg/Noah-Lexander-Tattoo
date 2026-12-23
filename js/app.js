@@ -32,10 +32,14 @@ async function loadCatalog() {
     S.catalogItems = S.catalogItems || [];
     return;
   }
-  const { data } = await sb
+  const { data, error } = await sb
     .from('catalog_items')
     .select('*')
     .order('created_at', { ascending: false });
+  if (error) {
+    console.warn('loadCatalog error:', error.message, error);
+    return;
+  }
   if (Array.isArray(data)) S.catalogItems = data;
 }
 
@@ -94,8 +98,8 @@ document.addEventListener('click', async e => {
       const isSel = btn.dataset.pickAvatar === pickedId;
       btn.classList.toggle('on', isSel);
       btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
-      btn.style.borderColor = isSel ? 'var(--ac, #a855f7)' : 'rgba(255,255,255,.16)';
-      btn.style.background = isSel ? 'rgba(168,85,247,.18)' : 'rgba(255,255,255,.03)';
+      btn.style.borderColor = isSel ? 'var(--ac, #22e6ff)' : 'rgba(255,255,255,.16)';
+      btn.style.background = isSel ? 'rgba(34,230,255,.14)' : 'rgba(255,255,255,.03)';
     });
     return;
   }
