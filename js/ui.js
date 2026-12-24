@@ -496,7 +496,7 @@ function renderAdmin() {
     </div>
   `;
 
-  let body = '';
+let body = '';
 
   if (tab === 'access') {
     const accepted = users.filter(u => norm(u.access_status) === 'approved');
@@ -600,9 +600,10 @@ function renderAdmin() {
       : `<p class="mu">No hay solicitudes de misión pendientes.</p>`;
 
     body = [
+      admBox('Solicitudes de acceso pendientes', pendingUsersHtml, { count: pendingUsers.length, open: true }),
       admBox('Solicitud de misión pendientes', reqsHtml, { count: reqs.length, open: true }),
       admBox('Cazadores aceptados', acceptedHtml, { count: accepted.length, open: false }),
-      admBox('Todos los usuarios y acceso', allUsersHtml, { count: pendingUsers.length || users.length, open: false }),
+      admBox('Todos los usuarios y acceso', allUsersHtml, { count: users.length, open: false }),
       admBox('Editar perfil y rango', editFormHtml, { open: false })
     ].join('');
   }
