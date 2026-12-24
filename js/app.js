@@ -765,7 +765,9 @@ async function loadRemote(user) {
       return false;
     }
 
-    const showMissions = missionsEnabled();
+const showMissions = typeof missionsEnabled === 'function'
+  ? missionsEnabled()
+  : (typeof ENABLE_MISSIONS === 'undefined' ? true : Boolean(ENABLE_MISSIONS));
 
 const [m, rq, lg] = await Promise.all([
   showMissions
@@ -777,28 +779,31 @@ const [m, rq, lg] = await Promise.all([
   sb.from('activity_log').select('*').order('created_at', { ascending: false }).limit(50)
 ]);
 
-    if (Array.isArray(m.data)) {
-      S.missions = m.data.map(row => ({
-        id: row.id,
-        name: row.title || row.name || 'Misión',
-        desc: row.description || row.desc || '',
-        cat: Number(row.category ?? row.cat ?? 0),
-        state: normFn(row.status || row.state || 'disponible'),
-        xp: Number(row.xp || 0),
-        sp: Number(row.sp ?? row.skill_points ?? 0),
-        noix: Number(row.noix || 0),
-        active: row.active !== false
-      }));
-    }
+if (showMissions && Array.isArray(m.data)) {
+  S.missions = m.data.map(row => ({
+    id: row.id,
+    name: row.title || row.name || 'Misión',
+    desc: row.description || row.desc || '',
+    cat: Number(row.category ?? row.cat ?? 0),
+    state: normFn(row.status || row.state || 'disponible'),
+    xp: Number(row.xp || 0),
+    sp: Number(row.sp ?? row.skill_points ?? 0),
+    noix: Number(row.noix || 0),
+    active: row.active !== false
+  }));
+} else {
+  S.missions = [];
+}
 
-    if (Array.isArray(rq.data)) {
-      S.pendingRequests = rq.data.filter(r => normFn(r.status) === 'pending');
-    }
+if (showMissions && Array.isArray(rq.data)) {
+  S.pendingRequests = rq.data.filter(r => normFn(r.status) === 'pending');
+} else {
+  S.pendingRequests = [];
+}
 
-    if (Array.isArray(lg.data)) {
-      S.log = lg.data;
-    }
-
+if (Array.isArray(lg.data)) {
+  S.log = lg.data;
+}
     return true;
   } catch (err) {
     console.error('loadRemote error:', err);
