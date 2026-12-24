@@ -1,3 +1,5 @@
+const missionsEnabled = () => (typeof ENABLE_MISSIONS === 'undefined' ? true : Boolean(ENABLE_MISSIONS));
+
 const normVal = (v) => String(v || '').trim().toLowerCase();
 
 function gain(xp = 0, sp = 0, noix = 0, label = '') {
