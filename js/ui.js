@@ -502,23 +502,8 @@ function renderAdmin() {
     const accepted = users.filter(u => norm(u.access_status) === 'approved');
     const pendingUsers = users.filter(u => norm(u.access_status) !== 'approved');
 
-    const acceptedHtml = accepted.length
-      ? accepted.map(u => `
-          <div class="adm-row">
-            <div>
-              <strong>${esc(u.username || u.email || u.id)}</strong>
-              <div class="mu">${esc(u.access_status || 'approved')}${u.is_admin ? ' · ADMIN' : ''}</div>
-            </div>
-            <div class="adm-acts">
-              <button class="btn sm" type="button" data-edit-user="${esc(u.id)}">EDITAR</button>
-              <button class="btn sm warn" type="button" data-acc-block="${esc(u.id)}">BLOQUEAR</button>
-            </div>
-          </div>
-        `).join('')
-      : `<p class="mu">Sin cazadores aceptados.</p>`;
-
-    const allUsersHtml = users.length
-      ? users.map(u => `
+    const pendingUsersHtml = pendingUsers.length
+      ? pendingUsers.map(u => `
           <div class="adm-row">
             <div>
               <strong>${esc(u.username || u.email || u.id)}</strong>
@@ -531,6 +516,40 @@ function renderAdmin() {
             </div>
           </div>
         `).join('')
+      : `<p class="mu">No hay solicitudes de acceso pendientes.</p>`;
+
+    const acceptedHtml = accepted.length
+      ? accepted.map(u => `
+          <div class="adm-row">
+            <div>
+              <strong>${esc(u.username || u.email || u.id)}</strong>
+              <div class="mu">approved${u.is_admin ? ' · ADMIN' : ''} · XP: ${Number(u.xp || 0)}</div>
+            </div>
+            <div class="adm-acts">
+              <button class="btn sm" type="button" data-edit-user="${esc(u.id)}">EDITAR</button>
+              <button class="btn sm warn" type="button" data-acc-block="${esc(u.id)}">BLOQUEAR</button>
+            </div>
+          </div>
+        `).join('')
+      : `<p class="mu">Sin cazadores aceptados.</p>`;
+
+    const allUsersHtml = users.length
+      ? users.map(u => {
+          const isApproved = norm(u.access_status) === 'approved';
+          return `
+            <div class="adm-row">
+              <div>
+                <strong>${esc(u.username || u.email || u.id)}</strong>
+                <div class="mu">Estado: ${esc(u.access_status || 'pending')} · XP: ${Number(u.xp || 0)}</div>
+              </div>
+              <div class="adm-acts">
+                ${!isApproved ? `<button class="btn sm ok" type="button" data-acc-approve="${esc(u.id)}">APROBAR</button>` : ''}
+                <button class="btn sm warn" type="button" data-acc-block="${esc(u.id)}">BLOQUEAR</button>
+                <button class="btn sm bad" type="button" data-acc-del="${esc(u.id)}">BORRAR</button>
+              </div>
+            </div>
+          `;
+        }).join('')
       : `<p class="mu">No hay usuarios cargados.</p>`;
 
     const selectedUser = users.find(u => String(u.id) === String(S.editUserId)) || users[0] || null;
