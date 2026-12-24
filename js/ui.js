@@ -754,6 +754,34 @@ if (tab === 'access') {
 
 /* ============ RENDER GENERAL ============ */
 function render() {
+  function render() {
+  const allowMissions = typeof missionsEnabled === 'function'
+    ? missionsEnabled()
+    : (typeof ENABLE_MISSIONS === 'undefined' ? true : Boolean(ENABLE_MISSIONS));
+
+  const navMissions = document.querySelector('nav button[data-go="missions"]');
+  if (navMissions) {
+    navMissions.classList.toggle('hide', !allowMissions);
+    navMissions.style.display = allowMissions ? '' : 'none';
+  }
+
+  const scrMissions = document.getElementById('s-missions');
+  if (scrMissions) {
+    scrMissions.classList.toggle('hide', !allowMissions);
+    scrMissions.style.display = allowMissions ? '' : 'none';
+    if (!allowMissions && scrMissions.classList.contains('on')) {
+      scrMissions.classList.remove('on');
+      const fallbackScr = document.getElementById('s-catalog') || document.getElementById('s-prof');
+      fallbackScr?.classList.add('on');
+      document.querySelectorAll('nav button').forEach(b => {
+        const go = b.dataset.go;
+        b.classList.toggle('on', fallbackScr?.id === 's-' + go);
+      });
+    }
+  }
+
+  const idx = rankIdx();
+  const rank = (typeof RANKS !== 'undefined' && RANKS[idx]) ? RANKS[idx] : { k: 'E', min: 0 };
   const idx = rankIdx();
   const rank = (typeof RANKS !== 'undefined' && RANKS[idx]) ? RANKS[idx] : { k: 'E', min: 0 };
 
