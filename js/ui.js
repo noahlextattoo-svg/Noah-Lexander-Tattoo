@@ -1,12 +1,6 @@
 const $ = window.$ || ((sel, root = document) => root.querySelector(sel));
 const norm = window.norm || (v => String(v || '').trim().toLowerCase());
 
-function isMissionsEnabled() {
-  if (typeof missionsEnabled === 'function') return Boolean(missionsEnabled());
-  if (typeof ENABLE_MISSIONS !== 'undefined') return Boolean(ENABLE_MISSIONS);
-  return true;
-}
-
 function esc(v) {
   return String(v ?? '')
     .replace(/&/g, '&amp;')
@@ -93,48 +87,10 @@ function renderAvatarPickerHtml(currentAvatarUrl = '') {
   `;
 }
 
-/* ============ MISIONES ============ */
-function missionCardHtml(m) {
-  const st = norm(m.state || 'disponible');
-  const isDone = st === 'completada' || st === 'completed' || st === 'approved';
-  const isPending = st === 'pendiente' || st === 'pending';
-
-  let badge = `<span class="st" style="background:rgba(168,85,247,.18);border:1px solid rgba(168,85,247,.45);color:#fff;">DISPONIBLE</span>`;
-  let actionBtn = `<button class="btn sm ok" type="button" data-ask="${esc(m.id)}">SOLICITAR</button>`;
-  if (isDone) {
-    badge = `<span class="st completada">COMPLETADA</span>`;
-    actionBtn = '';
-  } else if (isPending) {
-    badge = `<span class="st pending">PENDIENTE</span>`;
-    actionBtn = '';
-  }
-
-  return `
-    <div class="panel">
-      <div class="row" style="gap:10px;align-items:flex-start;">
-        <div>
-          <strong class="orb" style="font-size:18px;">${esc(m.name || m.title || 'Misión')}</strong>
-          <div class="mu" style="margin-top:6px;font-size:15px;">${esc(m.desc || m.description || '')}</div>
-        </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">
-          ${badge}
-          ${actionBtn}
-        </div>
-      </div>
-      <div class="rw" style="margin-top:10px;">
-        ${Number(m.xp || 0) ? `<span class="st xp">+${Number(m.xp)} XP</span>` : ''}
-        ${Number(m.sp || 0) ? `<span class="st sp">+${Number(m.sp)} PH</span>` : ''}
-        ${Number(m.noix || 0) ? `<span class="st nx">+${Number(m.noix)} NOIX</span>` : ''}
-      </div>
-    </div>
-  `;
-}
-
 function renderHome() {
   const box = $('#s-home');
   if (!box) return;
 
-  const allowMissions = isMissionsEnabled();
   const idx = rankIdx();
   const rank = (typeof RANKS !== 'undefined' && RANKS[idx]) ? RANKS[idx] : { k: 'E', min: 0, name: 'Iniciado' };
   const next = (typeof RANKS !== 'undefined' && RANKS[idx + 1]) ? RANKS[idx + 1] : null;
@@ -144,48 +100,7 @@ function renderHome() {
     ? Math.max(0, Math.min(100, ((xp - Number(rank.min || 0)) / Math.max(1, Number(next.min || 1) - Number(rank.min || 0))) * 100))
     : 100;
 
-  const allMissions = allowMissions && Array.isArray(S.missions) ? S.missions : [];
-  const featured = allMissions.slice(0, 3);
-
-  const catNames = (typeof CATS !== 'undefined' && Array.isArray(CATS) && CATS.length)
-    ? CATS
-    : ['DIARIAS', 'SEMANALES', 'EVENTOS', 'SECRETAS', 'LOGROS', 'COMUNIDAD'];
-  const catKeys = (typeof CATKEYS !== 'undefined' && Array.isArray(CATKEYS) && CATKEYS.length)
-    ? CATKEYS
-    : ['diaria', 'semanal', 'evento', 'secreta', 'logro', 'comunidad'];
-
-  const activeCat = Number(S.cat || 0);
-  const activeKey = catKeys[activeCat] || 'diaria';
-  const activeMissions = allMissions.filter(m => {
-    const mCat = Number(m.cat ?? -1);
-    const mKey = norm(m.category || '');
-    return mCat === activeCat || mKey === activeKey;
-  });
-
   const logs = Array.isArray(S.log) ? S.log : [];
-
-  const missionsSectionHtml = allowMissions ? `
-    <div class="tag" style="margin:18px 0 10px;">MISIONES DESTACADAS</div>
-    <div class="ms">
-      ${featured.length ? featured.map(missionCardHtml).join('') : `<div class="panel"><p class="mu" style="margin:0;">No hay misiones destacadas todavía.</p></div>`}
-    </div>
-
-    <div class="panel" style="margin-top:16px;">
-      <div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:10px;">
-        <div class="tag" style="margin:0;">MISIONES ACTIVAS</div>
-        <div class="tabs" style="flex-wrap:wrap;">
-          ${catNames.map((name, i) => `
-            <button type="button" data-cat="${i}" class="${i === activeCat ? 'on' : ''}">${esc(String(name).toUpperCase())}</button>
-          `).join('')}
-        </div>
-      </div>
-      <div class="ms">
-        ${activeMissions.length
-          ? activeMissions.map(missionCardHtml).join('')
-          : `<p class="mu" style="margin:0;">No hay misiones en esta categoría todavía.</p>`}
-      </div>
-    </div>
-  ` : '';
 
   box.innerHTML = `
     <div class="panel">
@@ -214,8 +129,6 @@ function renderHome() {
       <div class="panel"><b class="nx orb">${Number(S.noix || 0)}</b><small>NOIX</small></div>
     </div>
 
-    ${missionsSectionHtml}
-
     <div class="panel" style="margin-top:16px;">
       <div class="tag">ACCESOS RÁPIDOS</div>
       <div class="adm-acts" style="margin-top:8px;">
@@ -235,48 +148,6 @@ function renderHome() {
           </div>
         </div>
       `).join('') : `<p class="mu" style="margin:0;">Sin actividad reciente.</p>`}
-    </div>
-  `;
-}
-
-function renderMissionsScreen() {
-  const box = $('#s-miss');
-  if (!box) return;
-
-  if (!isMissionsEnabled()) {
-    box.classList.add('hide');
-    box.style.display = 'none';
-    box.innerHTML = '';
-    return;
-  }
-
-  const catNames = (typeof CATS !== 'undefined' && Array.isArray(CATS) && CATS.length)
-    ? CATS
-    : ['DIARIAS', 'SEMANALES', 'EVENTOS', 'SECRETAS', 'LOGROS', 'COMUNIDAD'];
-
-  const catKeys = (typeof CATKEYS !== 'undefined' && Array.isArray(CATKEYS) && CATKEYS.length)
-    ? CATKEYS
-    : ['diaria', 'semanal', 'evento', 'secreta', 'logro', 'comunidad'];
-
-  const activeCat = Number(S.cat || 0);
-  const activeKey = catKeys[activeCat] || 'diaria';
-
-  const missions = (Array.isArray(S.missions) ? S.missions : []).filter(m => {
-    const mCat = Number(m.cat ?? -1);
-    const mKey = norm(m.category || '');
-    return mCat === activeCat || mKey === activeKey;
-  });
-
-  box.innerHTML = `
-    <div class="tabs" style="margin-bottom:14px;flex-wrap:wrap;">
-      ${catNames.map((name, i) => `
-        <button type="button" data-cat="${i}" class="${i === activeCat ? 'on' : ''}">${esc(String(name).toUpperCase())}</button>
-      `).join('')}
-    </div>
-    <div class="ms">
-      ${missions.length
-        ? missions.map(missionCardHtml).join('')
-        : `<div class="panel"><p class="mu" style="margin:0;">No hay misiones en esta categoría todavía.</p></div>`}
     </div>
   `;
 }
@@ -498,24 +369,20 @@ function renderAdmin() {
   const host = $('#s-admin');
   if (!host) return;
 
-  const allowMissions = isMissionsEnabled();
   let tab = S.adminTab || 'access';
-  if (tab === 'missions' && !allowMissions) {
+  if (tab === 'missions') {
     tab = 'access';
     S.adminTab = 'access';
   }
 
   const users = Array.isArray(S.adminUsers) ? S.adminUsers : [];
-  const reqs = allowMissions && Array.isArray(S.pendingRequests) ? S.pendingRequests : [];
   const inquiries = Array.isArray(S.catalogInquiries) ? S.catalogInquiries : [];
   const catalog = Array.isArray(S.catalogItems) ? S.catalogItems : [];
-  const missions = allowMissions && Array.isArray(S.missions) ? S.missions : [];
 
   const tabsHtml = `
     <div class="tabs" style="margin-bottom:14px;">
       <button type="button" data-atab="access" class="${tab === 'access' ? 'on' : ''}">ACCESO</button>
       <button type="button" data-atab="xp" class="${tab === 'xp' ? 'on' : ''}">XP / NOIX</button>
-      ${allowMissions ? `<button type="button" data-atab="missions" class="${tab === 'missions' ? 'on' : ''}">MISIONES</button>` : ''}
       <button type="button" data-atab="catalog" class="${tab === 'catalog' ? 'on' : ''}">CATÁLOGO / ENCARGOS</button>
     </div>
   `;
@@ -614,33 +481,12 @@ function renderAdmin() {
       </form>
     ` : `<p class="mu">Selecciona un usuario.</p>`;
 
-    const reqsHtml = reqs.length
-      ? reqs.map(r => `
-          <div class="adm-row">
-            <div>
-              <strong>Misión #${esc(r.mission_id)}</strong>
-              <div class="mu">Usuario: ${esc(r.user_id)} · ${esc(r.proof || 'Sin prueba')}</div>
-            </div>
-            <div class="adm-acts">
-              <button class="btn sm ok" type="button" data-req-ok="${esc(r.id)}">APROBAR</button>
-              <button class="btn sm bad" type="button" data-req-no="${esc(r.id)}">RECHAZAR</button>
-            </div>
-          </div>
-        `).join('')
-      : `<p class="mu">No hay solicitudes de misión pendientes.</p>`;
-
-    const boxes = [
-      admBox('Solicitudes de acceso pendientes', pendingUsersHtml, { count: pendingUsers.length, open: true })
-    ];
-    if (allowMissions) {
-      boxes.push(admBox('Solicitud de misión pendientes', reqsHtml, { count: reqs.length, open: true }));
-    }
-    boxes.push(
+    body = [
+      admBox('Solicitudes de acceso pendientes', pendingUsersHtml, { count: pendingUsers.length, open: true }),
       admBox('Cazadores aceptados', acceptedHtml, { count: accepted.length, open: false }),
       admBox('Todos los usuarios y acceso', allUsersHtml, { count: users.length, open: false }),
       admBox('Editar perfil y rango', editFormHtml, { open: false })
-    );
-    body = boxes.join('');
+    ].join('');
   }
 
   if (tab === 'xp') {
@@ -660,54 +506,6 @@ function renderAdmin() {
       </form>
     `;
     body = admBox('Asignar XP / PH / NOIX', grantHtml, { open: true });
-  }
-
-  if (tab === 'missions' && allowMissions) {
-    const editing = missions.find(m => String(m.id) === String(S.editingMissionId)) || null;
-    const formHtml = `
-      <form id="missForm">
-        <input type="hidden" id="mId" value="${esc(editing?.id || '')}">
-        <label>Título <input id="mTitle" required value="${esc(editing?.name || '')}"></label>
-        <label>Descripción <textarea id="mDesc">${esc(editing?.desc || '')}</textarea></label>
-        <label>Categoría
-          <select id="mCat">
-            <option value="0" ${Number(editing?.cat) === 0 ? 'selected' : ''}>Diaria</option>
-            <option value="1" ${Number(editing?.cat) === 1 ? 'selected' : ''}>Semanal</option>
-            <option value="2" ${Number(editing?.cat) === 2 ? 'selected' : ''}>Evento</option>
-            <option value="3" ${Number(editing?.cat) === 3 ? 'selected' : ''}>Secreta</option>
-            <option value="4" ${Number(editing?.cat) === 4 ? 'selected' : ''}>Logro</option>
-            <option value="5" ${Number(editing?.cat) === 5 ? 'selected' : ''}>Comunidad</option>
-          </select>
-        </label>
-        <label>XP <input id="mXp" type="number" value="${Number(editing?.xp || 0)}"></label>
-        <label>PH <input id="mSp" type="number" value="${Number(editing?.sp || 0)}"></label>
-        <label>NOIX <input id="mNoix" type="number" value="${Number(editing?.noix || 0)}"></label>
-        <div class="adm-acts" style="margin-top:12px;">
-          <button class="btn sm ok" type="submit">${editing ? 'GUARDAR CAMBIOS' : 'CREAR MISIÓN'}</button>
-          ${editing ? `<button class="btn sm" type="button" id="cancelEditM">CANCELAR</button>` : ''}
-        </div>
-      </form>
-    `;
-
-    const listHtml = missions.length
-      ? missions.map(m => `
-          <div class="adm-row">
-            <div>
-              <strong>${esc(m.name)}</strong>
-              <div class="mu">+${m.xp} XP · +${m.sp} PH · +${m.noix} NOIX</div>
-            </div>
-            <div class="adm-acts">
-              <button class="btn sm" type="button" data-m-edit="${esc(m.id)}">EDITAR</button>
-              <button class="btn sm bad" type="button" data-m-del="${esc(m.id)}">BORRAR</button>
-            </div>
-          </div>
-        `).join('')
-      : `<p class="mu">No hay misiones activas.</p>`;
-
-    body = [
-      admBox(editing ? 'Editar misión' : 'Nueva misión', formHtml, { open: true }),
-      admBox('Misiones activas', listHtml, { count: missions.length, open: false })
-    ].join('');
   }
 
   if (tab === 'catalog') {
@@ -783,19 +581,17 @@ function renderAdmin() {
 
 /* ============ RENDER GENERAL ============ */
 function render() {
-  const allowMissions = isMissionsEnabled();
-
   document.querySelectorAll('nav button[data-go="missions"], [data-go="missions"]').forEach(btn => {
-    btn.classList.toggle('hide', !allowMissions);
-    btn.style.display = allowMissions ? '' : 'none';
+    btn.classList.add('hide');
+    btn.style.display = 'none';
   });
 
   ['s-missions', 's-miss'].forEach(id => {
     const scr = document.getElementById(id);
     if (!scr) return;
-    scr.classList.toggle('hide', !allowMissions);
-    scr.style.display = allowMissions ? '' : 'none';
-    if (!allowMissions && scr.classList.contains('on')) {
+    scr.classList.add('hide');
+    scr.style.display = 'none';
+    if (scr.classList.contains('on')) {
       scr.classList.remove('on');
       const fallbackScr = document.getElementById('s-catalog') || document.getElementById('s-prof') || document.getElementById('s-home');
       fallbackScr?.classList.add('on');
@@ -814,7 +610,6 @@ function render() {
   }
 
   renderHome();
-  if (allowMissions) renderMissionsScreen();
   renderRanks();
   renderProfile();
   renderCatalog();
