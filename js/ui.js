@@ -1,6 +1,12 @@
 const $ = window.$ || ((sel, root = document) => root.querySelector(sel));
 const norm = window.norm || (v => String(v || '').trim().toLowerCase());
 
+function isMissionsEnabled() {
+  if (typeof missionsEnabled === 'function') return Boolean(missionsEnabled());
+  if (typeof ENABLE_MISSIONS !== 'undefined') return Boolean(ENABLE_MISSIONS);
+  return true;
+}
+
 function esc(v) {
   return String(v ?? '')
     .replace(/&/g, '&amp;')
@@ -128,6 +134,7 @@ function renderHome() {
   const box = $('#s-home');
   if (!box) return;
 
+  const allowMissions = isMissionsEnabled();
   const idx = rankIdx();
   const rank = (typeof RANKS !== 'undefined' && RANKS[idx]) ? RANKS[idx] : { k: 'E', min: 0, name: 'Iniciado' };
   const next = (typeof RANKS !== 'undefined' && RANKS[idx + 1]) ? RANKS[idx + 1] : null;
@@ -137,7 +144,7 @@ function renderHome() {
     ? Math.max(0, Math.min(100, ((xp - Number(rank.min || 0)) / Math.max(1, Number(next.min || 1) - Number(rank.min || 0))) * 100))
     : 100;
 
-  const allMissions = Array.isArray(S.missions) ? S.missions : [];
+  const allMissions = allowMissions && Array.isArray(S.missions) ? S.missions : [];
   const featured = allMissions.slice(0, 3);
 
   const catNames = (typeof CATS !== 'undefined' && Array.isArray(CATS) && CATS.length)
@@ -156,6 +163,29 @@ function renderHome() {
   });
 
   const logs = Array.isArray(S.log) ? S.log : [];
+
+  const missionsSectionHtml = allowMissions ? `
+    <div class="tag" style="margin:18px 0 10px;">MISIONES DESTACADAS</div>
+    <div class="ms">
+      ${featured.length ? featured.map(missionCardHtml).join('') : `<div class="panel"><p class="mu" style="margin:0;">No hay misiones destacadas todavía.</p></div>`}
+    </div>
+
+    <div class="panel" style="margin-top:16px;">
+      <div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:10px;">
+        <div class="tag" style="margin:0;">MISIONES ACTIVAS</div>
+        <div class="tabs" style="flex-wrap:wrap;">
+          ${catNames.map((name, i) => `
+            <button type="button" data-cat="${i}" class="${i === activeCat ? 'on' : ''}">${esc(String(name).toUpperCase())}</button>
+          `).join('')}
+        </div>
+      </div>
+      <div class="ms">
+        ${activeMissions.length
+          ? activeMissions.map(missionCardHtml).join('')
+          : `<p class="mu" style="margin:0;">No hay misiones en esta categoría todavía.</p>`}
+      </div>
+    </div>
+  ` : '';
 
   box.innerHTML = `
     <div class="panel">
@@ -184,26 +214,7 @@ function renderHome() {
       <div class="panel"><b class="nx orb">${Number(S.noix || 0)}</b><small>NOIX</small></div>
     </div>
 
-    <div class="tag" style="margin:18px 0 10px;">MISIONES DESTACADAS</div>
-    <div class="ms">
-      ${featured.length ? featured.map(missionCardHtml).join('') : `<div class="panel"><p class="mu" style="margin:0;">No hay misiones destacadas todavía.</p></div>`}
-    </div>
-
-    <div class="panel" style="margin-top:16px;">
-      <div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:10px;">
-        <div class="tag" style="margin:0;">MISIONES ACTIVAS</div>
-        <div class="tabs" style="flex-wrap:wrap;">
-          ${catNames.map((name, i) => `
-            <button type="button" data-cat="${i}" class="${i === activeCat ? 'on' : ''}">${esc(String(name).toUpperCase())}</button>
-          `).join('')}
-        </div>
-      </div>
-      <div class="ms">
-        ${activeMissions.length
-          ? activeMissions.map(missionCardHtml).join('')
-          : `<p class="mu" style="margin:0;">No hay misiones en esta categoría todavía.</p>`}
-      </div>
-    </div>
+    ${missionsSectionHtml}
 
     <div class="panel" style="margin-top:16px;">
       <div class="tag">ACCESOS RÁPIDOS</div>
@@ -231,6 +242,13 @@ function renderHome() {
 function renderMissionsScreen() {
   const box = $('#s-miss');
   if (!box) return;
+
+  if (!isMissionsEnabled()) {
+    box.classList.add('hide');
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
 
   const catNames = (typeof CATS !== 'undefined' && Array.isArray(CATS) && CATS.length)
     ? CATS
@@ -480,25 +498,31 @@ function renderAdmin() {
   const host = $('#s-admin');
   if (!host) return;
 
-  const tab = S.adminTab || 'access';
+  const allowMissions = isMissionsEnabled();
+  let tab = S.adminTab || 'access';
+  if (tab === 'missions' && !allowMissions) {
+    tab = 'access';
+    S.adminTab = 'access';
+  }
+
   const users = Array.isArray(S.adminUsers) ? S.adminUsers : [];
-  const reqs = Array.isArray(S.pendingRequests) ? S.pendingRequests : [];
+  const reqs = allowMissions && Array.isArray(S.pendingRequests) ? S.pendingRequests : [];
   const inquiries = Array.isArray(S.catalogInquiries) ? S.catalogInquiries : [];
   const catalog = Array.isArray(S.catalogItems) ? S.catalogItems : [];
-  const missions = Array.isArray(S.missions) ? S.missions : [];
+  const missions = allowMissions && Array.isArray(S.missions) ? S.missions : [];
 
   const tabsHtml = `
     <div class="tabs" style="margin-bottom:14px;">
       <button type="button" data-atab="access" class="${tab === 'access' ? 'on' : ''}">ACCESO</button>
       <button type="button" data-atab="xp" class="${tab === 'xp' ? 'on' : ''}">XP / NOIX</button>
-      <button type="button" data-atab="missions" class="${tab === 'missions' ? 'on' : ''}">MISIONES</button>
+      ${allowMissions ? `<button type="button" data-atab="missions" class="${tab === 'missions' ? 'on' : ''}">MISIONES</button>` : ''}
       <button type="button" data-atab="catalog" class="${tab === 'catalog' ? 'on' : ''}">CATÁLOGO / ENCARGOS</button>
     </div>
   `;
 
-let body = '';
+  let body = '';
 
-if (tab === 'access') {
+  if (tab === 'access') {
     const accepted = users.filter(u => norm(u.access_status) === 'approved');
     const pendingUsers = users.filter(u => norm(u.access_status) !== 'approved');
     const labelUser = u => {
@@ -605,13 +629,18 @@ if (tab === 'access') {
         `).join('')
       : `<p class="mu">No hay solicitudes de misión pendientes.</p>`;
 
-    body = [
-      admBox('Solicitudes de acceso pendientes', pendingUsersHtml, { count: pendingUsers.length, open: true }),
-      admBox('Solicitud de misión pendientes', reqsHtml, { count: reqs.length, open: true }),
+    const boxes = [
+      admBox('Solicitudes de acceso pendientes', pendingUsersHtml, { count: pendingUsers.length, open: true })
+    ];
+    if (allowMissions) {
+      boxes.push(admBox('Solicitud de misión pendientes', reqsHtml, { count: reqs.length, open: true }));
+    }
+    boxes.push(
       admBox('Cazadores aceptados', acceptedHtml, { count: accepted.length, open: false }),
       admBox('Todos los usuarios y acceso', allUsersHtml, { count: users.length, open: false }),
       admBox('Editar perfil y rango', editFormHtml, { open: false })
-    ].join('');
+    );
+    body = boxes.join('');
   }
 
   if (tab === 'xp') {
@@ -633,7 +662,7 @@ if (tab === 'access') {
     body = admBox('Asignar XP / PH / NOIX', grantHtml, { open: true });
   }
 
-  if (tab === 'missions') {
+  if (tab === 'missions' && allowMissions) {
     const editing = missions.find(m => String(m.id) === String(S.editingMissionId)) || null;
     const formHtml = `
       <form id="missForm">
@@ -754,34 +783,29 @@ if (tab === 'access') {
 
 /* ============ RENDER GENERAL ============ */
 function render() {
-  function render() {
-  const allowMissions = typeof missionsEnabled === 'function'
-    ? missionsEnabled()
-    : (typeof ENABLE_MISSIONS === 'undefined' ? true : Boolean(ENABLE_MISSIONS));
+  const allowMissions = isMissionsEnabled();
 
-  const navMissions = document.querySelector('nav button[data-go="missions"]');
-  if (navMissions) {
-    navMissions.classList.toggle('hide', !allowMissions);
-    navMissions.style.display = allowMissions ? '' : 'none';
-  }
+  document.querySelectorAll('nav button[data-go="missions"], [data-go="missions"]').forEach(btn => {
+    btn.classList.toggle('hide', !allowMissions);
+    btn.style.display = allowMissions ? '' : 'none';
+  });
 
-  const scrMissions = document.getElementById('s-missions');
-  if (scrMissions) {
-    scrMissions.classList.toggle('hide', !allowMissions);
-    scrMissions.style.display = allowMissions ? '' : 'none';
-    if (!allowMissions && scrMissions.classList.contains('on')) {
-      scrMissions.classList.remove('on');
-      const fallbackScr = document.getElementById('s-catalog') || document.getElementById('s-prof');
+  ['s-missions', 's-miss'].forEach(id => {
+    const scr = document.getElementById(id);
+    if (!scr) return;
+    scr.classList.toggle('hide', !allowMissions);
+    scr.style.display = allowMissions ? '' : 'none';
+    if (!allowMissions && scr.classList.contains('on')) {
+      scr.classList.remove('on');
+      const fallbackScr = document.getElementById('s-catalog') || document.getElementById('s-prof') || document.getElementById('s-home');
       fallbackScr?.classList.add('on');
       document.querySelectorAll('nav button').forEach(b => {
         const go = b.dataset.go;
         b.classList.toggle('on', fallbackScr?.id === 's-' + go);
       });
     }
-  }
+  });
 
-  const idx = rankIdx();
-  const rank = (typeof RANKS !== 'undefined' && RANKS[idx]) ? RANKS[idx] : { k: 'E', min: 0 };
   const idx = rankIdx();
   const rank = (typeof RANKS !== 'undefined' && RANKS[idx]) ? RANKS[idx] : { k: 'E', min: 0 };
 
@@ -790,7 +814,7 @@ function render() {
   }
 
   renderHome();
-  renderMissionsScreen();
+  if (allowMissions) renderMissionsScreen();
   renderRanks();
   renderProfile();
   renderCatalog();
