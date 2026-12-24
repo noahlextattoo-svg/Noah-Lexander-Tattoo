@@ -765,11 +765,17 @@ async function loadRemote(user) {
       return false;
     }
 
-    const [m, rq, lg] = await Promise.all([
-      sb.from('missions').select('*').eq('active', true).order('id', { ascending: true }),
-      sb.from('mission_requests').select('*').order('id', { ascending: false }),
-      sb.from('activity_log').select('*').order('created_at', { ascending: false }).limit(50)
-    ]);
+    const showMissions = missionsEnabled();
+
+const [m, rq, lg] = await Promise.all([
+  showMissions
+    ? sb.from('missions').select('*').eq('active', true).order('id', { ascending: true })
+    : Promise.resolve({ data: [], error: null }),
+  showMissions
+    ? sb.from('mission_requests').select('*').order('id', { ascending: false })
+    : Promise.resolve({ data: [], error: null }),
+  sb.from('activity_log').select('*').order('created_at', { ascending: false }).limit(50)
+]);
 
     if (Array.isArray(m.data)) {
       S.missions = m.data.map(row => ({
