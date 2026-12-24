@@ -13,6 +13,9 @@ const SUPABASE_ANON_KEY = CFG.KEY;
 // Correos de respaldo del administrador (opcional; además se revisa profiles.is_admin)
 const ADMIN_EMAILS = [].map(e => String(e || '').trim().toLowerCase());
 
+// Interruptor del módulo de Misiones (false = oculto, true = visible)
+const ENABLE_MISSIONS = false;
+
 /* ============ RANGOS ============ */
 const RANKS = [
   { k: 'E', r: 'E', n: 'Iniciado',   xp: 0,    ms: 0,  perks: ['Acceso al sistema', 'Misiones diarias'] },
@@ -69,7 +72,7 @@ const S = {
   pendingRequests: []
 };
 
-if (DEMO) {
+if (DEMO && ENABLE_MISSIONS) {
   S.missions = [
     { id: 1, cat: 0, name: 'Primer contacto', desc: 'Responde la encuesta de bienvenida.', xp: 50, sp: 0, noix: 0, state: 'disponible' },
     { id: 2, cat: 0, name: 'Señal en las sombras', desc: 'Comparte una publicación en tus historias.', xp: 30, sp: 1, noix: 0, state: 'disponible' },
