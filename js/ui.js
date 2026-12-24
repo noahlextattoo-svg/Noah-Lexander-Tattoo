@@ -498,15 +498,21 @@ function renderAdmin() {
 
 let body = '';
 
-  if (tab === 'access') {
+if (tab === 'access') {
     const accepted = users.filter(u => norm(u.access_status) === 'approved');
     const pendingUsers = users.filter(u => norm(u.access_status) !== 'approved');
+    const labelUser = u => {
+      const mail = (u.email || '').trim();
+      const alias = (u.username || '').trim();
+      if (mail && alias && mail.toLowerCase() !== alias.toLowerCase()) return `${mail} · ${alias}`;
+      return mail || alias || u.id;
+    };
 
     const pendingUsersHtml = pendingUsers.length
       ? pendingUsers.map(u => `
           <div class="adm-row">
             <div>
-              <strong>${esc(u.username || u.email || u.id)}</strong>
+              <strong>${esc(labelUser(u))}</strong>
               <div class="mu">Estado: ${esc(u.access_status || 'pending')} · XP: ${Number(u.xp || 0)}</div>
             </div>
             <div class="adm-acts">
@@ -522,7 +528,7 @@ let body = '';
       ? accepted.map(u => `
           <div class="adm-row">
             <div>
-              <strong>${esc(u.username || u.email || u.id)}</strong>
+              <strong>${esc(labelUser(u))}</strong>
               <div class="mu">approved${u.is_admin ? ' · ADMIN' : ''} · XP: ${Number(u.xp || 0)}</div>
             </div>
             <div class="adm-acts">
@@ -539,7 +545,7 @@ let body = '';
           return `
             <div class="adm-row">
               <div>
-                <strong>${esc(u.username || u.email || u.id)}</strong>
+                <strong>${esc(labelUser(u))}</strong>
                 <div class="mu">Estado: ${esc(u.access_status || 'pending')} · XP: ${Number(u.xp || 0)}</div>
               </div>
               <div class="adm-acts">
@@ -557,7 +563,7 @@ let body = '';
       <form id="editProfileForm">
         <label>Usuario
           <select id="epUser">
-            ${users.map(u => `<option value="${esc(u.id)}" ${String(u.id) === String(selectedUser.id) ? 'selected' : ''}>${esc(u.username || u.email || u.id)}</option>`).join('')}
+            ${users.map(u => `<option value="${esc(u.id)}" ${String(u.id) === String(selectedUser.id) ? 'selected' : ''}>${esc(labelUser(u))}</option>`).join('')}
           </select>
         </label>
         <label>Alias <input id="epName" value="${esc(selectedUser.username || '')}"></label>
