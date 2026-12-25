@@ -8,92 +8,11 @@
   const BANNER_ID = 'nl-picker-banner';
   const REMOTE_ROW_ID = 'default';
 
-  const SECTIONS = [
-    {
-      id: 'principal',
-      label: 'Página principal',
-      items: [
-        { label: 'Barra superior · Botones', selector: '.pub-bar .btn' },
-        { label: 'Tag superior', selector: '#publicView .screens .tag' },
-        { label: 'Título principal', selector: '#publicView .screens h2, #s-catalog-pub h2' },
-        { label: 'Subtítulo / explorar', selector: '#publicView .screens .mu, #s-catalog-pub .mu' },
-        { label: 'Botón ENCARGO A MEDIDA', selector: '#s-catalog-pub .cat-head-btn, [data-open-inquiry]' },
-        { label: 'Tarjetas · Títulos', selector: '.cat-card h3' },
-        { label: 'Tarjetas · Textos / tamaño (6cm)', selector: '.cat-card p, .cat-card .mu, .cat-meta' },
-        { label: 'Tarjetas · Botones', selector: '.cat-card .btn' }
-      ]
-    },
-    {
-      id: 'inicio',
-      label: 'Inicio',
-      items: [
-        { label: 'Títulos', selector: '#s-home h1, #s-home h2, #s-home h3' },
-        { label: 'Textos', selector: '#s-home .mu, #s-home p' },
-        { label: 'Botones', selector: '#s-home .btn' }
-      ]
-    },
-    {
-      id: 'catalogo',
-      label: 'Catálogo',
-      items: [
-        { label: 'Títulos de sección', selector: '#s-catalog h2, #s-catalog h3' },
-        { label: 'Explorar / subtítulos', selector: '#s-catalog .mu, #s-catalog p' },
-        { label: 'Filtros / categorías', selector: '[data-ccat], #s-catalog .tabs button' },
-        { label: 'Piezas · Títulos', selector: '#s-catalog .cat-card h3' },
-        { label: 'Piezas · Tamaño / specs (6cm)', selector: '#s-catalog .cat-card p, #s-catalog .cat-card .mu, #s-catalog .cat-meta' },
-        { label: 'Piezas · Botones', selector: '#s-catalog .cat-card .btn' }
-      ]
-    },
-    {
-      id: 'rango',
-      label: 'Rango',
-      items: [
-        { label: 'Títulos / rango actual', selector: '#s-rank h1, #s-rank h2, #s-rank h3, #s-rank .big' },
-        { label: 'Tags de rango', selector: '#s-rank .tag' },
-        { label: 'Textos / descripciones', selector: '#s-rank .mu, #s-rank p' },
-        { label: 'Botones', selector: '#s-rank .btn' }
-      ]
-    },
-    {
-      id: 'perfil',
-      label: 'Perfil',
-      items: [
-        { label: 'Títulos / nombre', selector: '#s-profile h1, #s-profile h2, #s-profile h3' },
-        { label: 'Etiquetas / campos', selector: '#s-profile label, #s-profile .mu' },
-        { label: 'Botones', selector: '#s-profile .btn' }
-      ]
-    },
-    {
-      id: 'admin',
-      label: 'Admin',
-      items: [
-        { label: 'Pestañas superiores', selector: '#s-admin .tabs button' },
-        { label: 'Títulos / tags de panel', selector: '#s-admin h2, #s-admin h3, #s-admin .tag' },
-        { label: 'Textos / filas', selector: '#s-admin .mu, #s-admin .adm-row' },
-        { label: 'Botones de admin', selector: '#s-admin .btn' }
-      ]
-    },
-    {
-      id: 'acceso',
-      label: 'Acceso',
-      items: [
-        { label: 'Título', selector: '#auth h1' },
-        { label: 'Botones', selector: '#auth .btn' }
-      ]
-    },
-    {
-      id: 'menu',
-      label: 'Menú',
-      items: [{ label: 'Botones del menú', selector: '.sidebar nav button, nav button' }]
-    },
-    {
-      id: 'general',
-      label: 'General',
-      items: [
-        { label: 'Todos los botones (.btn)', selector: '.btn' },
-        { label: 'Todas las etiquetas (.tag)', selector: '.tag' }
-      ]
-    }
+  const HOME_ITEMS = [
+    { label: 'Inicio · Títulos', selector: '#s-home h1, #s-home h2, #s-home h3' },
+    { label: 'Inicio · Textos', selector: '#s-home .mu, #s-home p' },
+    { label: 'Inicio · Botones', selector: '#s-home .btn' },
+    { label: 'Inicio · Tarjetas / paneles', selector: '#s-home .panel, #s-home .cat-card' }
   ];
 
   const FONTS = [
@@ -110,9 +29,7 @@
   let hoveredEl = null;
   let pickedEl = null;
   let applyToGroup = true;
-  let showAdvancedSelector = false;
-  let activeSectionId = SECTIONS[0].id;
-  let activeSelector = SECTIONS[0].items[0].selector;
+  let activeSelector = HOME_ITEMS[0].selector;
   let lastSyncStatus = 'Pendiente';
   let isRenderingHost = false;
   let adminObserver = null;
@@ -460,7 +377,7 @@
     }
     const text = navPauseMode
       ? 'Navegación libre: entra a Inicio, Catálogo, Rangos o Perfil'
-      : 'Toca cualquier botón, texto o formulario para editarlo';
+      : 'Toca cualquier elemento del Inicio para editarlo';
     banner.innerHTML =
       `<span>${text}</span>` +
       '<div style="display:flex;gap:6px;">' +
@@ -636,6 +553,26 @@
     }
   }
 
+  function openDrawerForSelector(selector) {
+    activeSelector = selector;
+    drawerMinimized = false;
+    const el = document.querySelector(selector);
+    if (el) {
+      if (pickedEl && pickedEl !== el) pickedEl.style.outline = '';
+      pickedEl = el;
+      pickedEl.style.outline = '2px solid #22e6ff';
+    }
+    const map = loadMap();
+    const cur = { ...getComputedDefaults(activeSelector), ...(map[activeSelector] || {}) };
+    let drawer = document.getElementById(DRAWER_ID);
+    if (!drawer) {
+      drawer = document.createElement('div');
+      drawer.id = DRAWER_ID;
+      document.body.appendChild(drawer);
+    }
+    renderDrawerBody(el, selector, cur);
+  }
+
   async function saveDrawerStyle() {
     if (!activeSelector) return;
     const map = loadMap();
@@ -649,10 +586,21 @@
   function renderStudioPanel(container, selOverride = '') {
     if (!container) return;
     const map = loadMap();
-    const section = SECTIONS.find(s => s.id === activeSectionId) || SECTIONS[0];
-    const inSection = section.items.some(i => i.selector === selOverride);
-    activeSelector = selOverride || (inSection ? selOverride : activeSelector) || section.items[0].selector;
-    const cur = { ...getComputedDefaults(activeSelector), ...(map[activeSelector] || {}) };
+    activeSelector = selOverride || activeSelector || HOME_ITEMS[0].selector;
+
+    const homeQuickHtml = HOME_ITEMS.map(
+      it => `
+      <div class="adm-row">
+        <div>
+          <strong>${escLocal(it.label)}</strong>
+          <div class="mu">${escLocal(it.selector)}</div>
+        </div>
+        <div class="adm-acts">
+          <button type="button" class="btn sm ok" data-home-edit="${escLocal(it.selector)}">EDITAR</button>
+        </div>
+      </div>
+    `
+    ).join('');
 
     const savedListHtml = Object.keys(map).length
       ? Object.entries(map)
@@ -664,7 +612,7 @@
               <div class="mu">${cfg.fontSize ? `${cfg.fontSize}px` : 'auto'} · ${cfg.align || 'auto'} · ${cfg.whiteSpace === 'nowrap' ? '1 línea' : 'normal'}</div>
             </div>
             <div class="adm-acts">
-              <button type="button" class="btn sm" data-studio-pick="${escLocal(sel)}">EDITAR</button>
+              <button type="button" class="btn sm" data-home-edit="${escLocal(sel)}">EDITAR</button>
               <button type="button" class="btn sm bad" data-studio-del="${escLocal(sel)}">QUITAR</button>
             </div>
           </div>
@@ -676,71 +624,12 @@
     isRenderingHost = true;
     container.innerHTML = `
       <div class="panel" style="margin-bottom:12px;">
-        <div class="tag">ESTUDIO · ${escLocal(lastSyncStatus)}</div>
+        <div class="tag">INICIO · ${escLocal(lastSyncStatus)}</div>
         <div class="adm-acts" style="margin-bottom:10px;flex-wrap:wrap;">
-          <button type="button" class="btn sm ok" id="stStartTouchEdit">EDITAR TOCANDO</button>
+          <button type="button" class="btn sm" id="stGoHome">IR A INICIO</button>
+          <button type="button" class="btn sm bad" id="stClearAll">BORRAR TODO</button>
         </div>
-        <form id="studioElementForm">
-          <label>Sección
-            <select id="stSection">
-              ${SECTIONS.map(s => `<option value="${s.id}" ${s.id === section.id ? 'selected' : ''}>${escLocal(s.label)}</option>`).join('')}
-            </select>
-          </label>
-          <label>Elemento rápido
-            <select id="stItem">
-              ${section.items.map(it => `<option value="${escLocal(it.selector)}" ${it.selector === activeSelector ? 'selected' : ''}>${escLocal(it.label)}</option>`).join('')}
-            </select>
-          </label>
-          <label>Selector CSS
-            <input id="stSelector" value="${escLocal(activeSelector)}" ${showAdvancedSelector ? '' : 'readonly'}>
-          </label>
-          <label>Tipografía
-            <select id="stFont">
-              ${FONTS.map(f => `<option value="${escLocal(f.value)}" ${cur.fontFamily === f.value ? 'selected' : ''}>${f.label}</option>`).join('')}
-            </select>
-          </label>
-          <label>Tamaño (px)
-            <input id="stSize" type="number" min="9" max="72" value="${Number(cur.fontSize || 16)}">
-          </label>
-          <label>Grosor
-            <select id="stWeight">
-              <option value="" ${!cur.fontWeight ? 'selected' : ''}>Normal</option>
-              <option value="600" ${cur.fontWeight === '600' ? 'selected' : ''}>Semi</option>
-              <option value="700" ${cur.fontWeight === '700' ? 'selected' : ''}>Bold</option>
-            </select>
-          </label>
-          <label>Color texto
-            <input id="stColor" type="color" value="${cur.color || '#e9e5ff'}">
-          </label>
-          <label>Fondo
-            <input id="stBg" placeholder="Vacío = sin tocar" value="${escLocal(cur.bg || '')}">
-          </label>
-          <label>Bordes (radius)
-            <input id="stRadius" placeholder="ej. 12px" value="${escLocal(cur.radius || '')}">
-          </label>
-          <label>Padding
-            <input id="stPadding" placeholder="ej. 8px 14px" value="${escLocal(cur.padding || '')}">
-          </label>
-          <label>Alineación
-            <select id="stAlign">
-              <option value="" ${!cur.align ? 'selected' : ''}>Actual</option>
-              <option value="left" ${cur.align === 'left' ? 'selected' : ''}>Izquierda</option>
-              <option value="center" ${cur.align === 'center' ? 'selected' : ''}>Centro</option>
-              <option value="right" ${cur.align === 'right' ? 'selected' : ''}>Derecha</option>
-            </select>
-          </label>
-          <label>Líneas
-            <select id="stWrap">
-              <option value="normal" ${cur.whiteSpace !== 'nowrap' ? 'selected' : ''}>Varias líneas</option>
-              <option value="nowrap" ${cur.whiteSpace === 'nowrap' ? 'selected' : ''}>Una sola línea</option>
-            </select>
-          </label>
-          <div class="adm-acts" style="margin-top:12px;flex-wrap:wrap;">
-            <button type="submit" class="btn sm ok">GUARDAR</button>
-            <button type="button" class="btn sm" id="stToggleAdv">${showAdvancedSelector ? 'BLOQUEAR CSS' : 'EDITAR CSS'}</button>
-            <button type="button" class="btn sm bad" id="stClearAll">BORRAR TODO</button>
-          </div>
-        </form>
+        ${homeQuickHtml}
       </div>
       <div class="panel">
         <div class="tag">GUARDADOS</div>
@@ -904,21 +793,23 @@
         return;
       }
 
-      if (e.target.closest('#stStartTouchEdit')) {
+      if (e.target.closest('#stGoHome')) {
+        isStudioActive = false;
+        const homeNav = document.querySelector('[data-screen="home"], [data-nav="home"], [data-tab="home"]');
+        if (homeNav) homeNav.click();
         setTouchEditMode(true);
+        openDrawerForSelector(HOME_ITEMS[0].selector);
         return;
       }
 
-      if (e.target.closest('#stToggleAdv')) {
-        showAdvancedSelector = !showAdvancedSelector;
-        renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
-        return;
-      }
-
-      const pick = e.target.closest('[data-studio-pick]');
-      if (pick) {
-        activeSelector = pick.getAttribute('data-studio-pick') || activeSelector;
-        renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
+      const homeEdit = e.target.closest('[data-home-edit]');
+      if (homeEdit) {
+        const sel = homeEdit.getAttribute('data-home-edit') || HOME_ITEMS[0].selector;
+        isStudioActive = false;
+        const homeNav = document.querySelector('[data-screen="home"], [data-nav="home"], [data-tab="home"]');
+        if (homeNav) homeNav.click();
+        setTouchEditMode(true);
+        openDrawerForSelector(sel);
         return;
       }
 
@@ -962,42 +853,7 @@
     }
     if (e.target.closest(`#${DRAWER_ID}`) && e.target.id !== 'nlDrwGroup') {
       applyLivePreviewFromDrawer();
-      return;
     }
-    if (e.target.id === 'stSection') {
-      activeSectionId = e.target.value;
-      const sec = SECTIONS.find(s => s.id === activeSectionId) || SECTIONS[0];
-      activeSelector = sec.items[0].selector;
-      renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
-    } else if (e.target.id === 'stItem') {
-      activeSelector = e.target.value;
-      renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
-    }
-  });
-
-  document.addEventListener('submit', async e => {
-    if (e.target.id !== 'studioElementForm') return;
-    e.preventDefault();
-    const selector = (document.getElementById('stSelector')?.value || '').trim();
-    if (!selector) return;
-
-    activeSelector = selector;
-    const map = loadMap();
-    map[selector] = {
-      fontFamily: document.getElementById('stFont')?.value || '',
-      fontSize: Number(document.getElementById('stSize')?.value || 16),
-      fontWeight: document.getElementById('stWeight')?.value || '',
-      color: document.getElementById('stColor')?.value || '',
-      bg: (document.getElementById('stBg')?.value || '').trim(),
-      radius: (document.getElementById('stRadius')?.value || '').trim(),
-      padding: (document.getElementById('stPadding')?.value || '').trim(),
-      align: document.getElementById('stAlign')?.value || '',
-      whiteSpace: document.getElementById('stWrap')?.value || 'normal'
-    };
-    saveMapLocal(map);
-    applyThemeStudio();
-    await syncSaveRemote(map);
-    renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
   });
 
   async function start() {
