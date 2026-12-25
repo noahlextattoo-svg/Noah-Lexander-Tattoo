@@ -316,7 +316,7 @@ function buildCatalogHtml() {
     <div class="panel" style="margin-bottom:14px;">
       <div class="row" style="gap:12px;flex-wrap:wrap;">
         <div>
-          <div class="tag" style="margin:0">PORTFOLIO &amp; TIENDA DE ESTUDIO</div>
+          <div class="tag" style="margin:0">PORTFOLIO &amp; TIENDA</div>
           <h2 class="orb" style="margin:4px 0 2px;">GALERÍA DE PIEZAS Y DISEÑOS</h2>
           <p class="mu" style="margin:0;">Explora los diseños listos para reservar, tatuajes realizados, arte y grabados.</p>
         </div>
