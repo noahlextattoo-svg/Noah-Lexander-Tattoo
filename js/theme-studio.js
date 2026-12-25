@@ -112,6 +112,7 @@
   let activeSelector = SECTIONS[0].items[0].selector;
   let lastSyncStatus = 'Sin comprobar';
   let isRenderingHost = false;
+  let adminObserver = null;
 
   const isAdminNow = () => Boolean(window.S && window.S.isAdmin);
 
@@ -238,7 +239,9 @@
     const cls = Array.from(el.classList || []).filter(c => !c.startsWith('nl-'));
     if (groupMode && cls.length) {
       const parentCard = el.closest('.cat-card, .panel');
-      return parentCard ? `.${cssEscapeIdent(parentCard.classList[0])} .${cssEscapeIdent(cls[0])}` : `.${cls.slice(0, 2).map(cssEscapeIdent).join('.')}`;
+      return parentCard
+        ? `.${cssEscapeIdent(parentCard.classList[0])} .${cssEscapeIdent(cls[0])}`
+        : `.${cls.slice(0, 2).map(cssEscapeIdent).join('.')}`;
     }
     const parts = [];
     let cur = el;
@@ -316,7 +319,8 @@
           'position:fixed;left:12px;right:12px;top:12px;z-index:99999;background:#1b1333;color:#fff;' +
           'border:1px solid #a855f7;padding:10px 12px;border-radius:12px;display:flex;gap:8px;' +
           'align-items:center;justify-content:space-between;font-family:system-ui,sans-serif;';
-        banner.innerHTML = '<span>Toca cualquier botón, título o texto</span><button type="button" class="btn sm bad" id="nlBannerExit">SALIR</button>';
+        banner.innerHTML =
+          '<span>Toca cualquier botón, título o texto</span><button type="button" class="btn sm bad" id="nlBannerExit">SALIR</button>';
         document.body.appendChild(banner);
       }
       banner.style.display = 'flex';
@@ -362,6 +366,7 @@
         <div>
           <div style="font-size:11px;color:#c084fc;font-weight:700;">EDITANDO ELEMENTO</div>
           <div style="font-size:13px;opacity:.9;">${escLocal(txtPreview || el.tagName.toLowerCase())}</div>
+          <div id="nlDrwSelLabel" style="font-size:11px;opacity:.65;word-break:break-all;">${escLocal(activeSelector)}</div>
         </div>
         <button type="button" class="btn sm bad" id="nlDrwClose">CERRAR</button>
       </div>
@@ -544,13 +549,24 @@
         ${savedListHtml}
       </div>
     `;
-    setTimeout(() => {
+    queueMicrotask(() => {
       isRenderingHost = false;
-    }, 0);
+    });
+  }
+
+  function attachAdminObserver() {
+    const adminEl = document.getElementById('s-admin');
+    if (!adminEl || adminObserver) return;
+    adminObserver = new MutationObserver(() => {
+      if (isRenderingHost) return;
+      syncAdminUi();
+    });
+    adminObserver.observe(adminEl, { childList: true, subtree: false });
   }
 
   function syncAdminUi() {
     ensureFab();
+    attachAdminObserver();
     const host = document.getElementById('s-admin');
     if (!host) return;
     const tabs = host.querySelector('.tabs');
@@ -592,8 +608,9 @@
     'mouseover',
     e => {
       if (!editTouchMode) return;
+      if (e.target.closest(`#${DRAWER_ID}, #${FAB_ID}, #${BANNER_ID}`)) return;
       const target = e.target.closest('button, a, h1, h2, h3, p, span, label, .tag, .mu, .cat-card, .panel') || e.target;
-      if (!target || target.closest(`#${DRAWER_ID}, #${FAB_ID}, #${BANNER_ID}`)) return;
+      if (!target) return;
       if (hoveredEl && hoveredEl !== target && hoveredEl !== pickedEl) hoveredEl.style.outline = '';
       hoveredEl = target;
       if (hoveredEl !== pickedEl) hoveredEl.style.outline = '2px dashed #c084fc';
@@ -604,6 +621,8 @@
   document.addEventListener(
     'click',
     async e => {
+      if (e.target.closest('input, select, textarea, label')) return;
+
       const fab = e.target.closest(`#${FAB_ID}`);
       if (fab) {
         e.preventDefault();
@@ -734,7 +753,9 @@
   document.addEventListener('change', e => {
     if (e.target.id === 'nlDrwGroup' && pickedEl) {
       applyToGroup = e.target.checked;
-      openDrawerForElement(pickedEl);
+      activeSelector = buildSelectorForElement(pickedEl, applyToGroup);
+      const lbl = document.getElementById('nlDrwSelLabel');
+      if (lbl) lbl.textContent = activeSelector;
       return;
     }
     if (e.target.id === 'stSection') {
@@ -773,16 +794,12 @@
     renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
   });
 
-  const bodyObserver = new MutationObserver(() => {
-    if (isRenderingHost) return;
-    syncAdminUi();
-  });
-
   async function start() {
     applyThemeStudio();
     syncAdminUi();
     await syncLoadRemote(false);
-    if (document.body) bodyObserver.observe(document.body, { childList: true, subtree: true });
+    // Revisa periódicamente por si #s-admin aparece tras login
+    setInterval(syncAdminUi, 1000);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
