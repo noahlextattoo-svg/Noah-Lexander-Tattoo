@@ -545,3 +545,37 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 }
+/* Héroe público: texto a la izquierda, botón ENCARGO A MEDIDA a la derecha */
+#publicView .hero,
+#publicView .panel.hero,
+#publicView .hero-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+#publicView .hero > :first-child,
+#publicView .panel.hero > :first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+#publicView .hero .btn,
+#publicView .hero-actions,
+#publicView .hero-cta {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  #publicView .hero,
+  #publicView .panel.hero {
+    align-items: flex-start;
+  }
+
+  #publicView .hero .btn {
+    width: 100%;
+  }
+}
