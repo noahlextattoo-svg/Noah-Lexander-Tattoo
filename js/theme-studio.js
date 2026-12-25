@@ -339,7 +339,12 @@
 
   function ensureFab() {
     let fab = document.getElementById(FAB_ID);
-    if (!isAdminNow()) {
+    const adminScreen = document.getElementById('s-admin');
+    const inAdmin = Boolean(
+      adminScreen && (adminScreen.classList.contains('on') || adminScreen.offsetParent !== null)
+    );
+
+    if (!isAdminNow() || (inAdmin && !editTouchMode)) {
       if (fab) fab.style.display = 'none';
       return;
     }
@@ -348,10 +353,11 @@
       fab.id = FAB_ID;
       fab.type = 'button';
       fab.style.cssText =
-        'position:fixed;right:14px;bottom:14px;z-index:2147483645;padding:10px 14px;border-radius:999px;' +
+        'position:fixed;right:14px;bottom:84px;z-index:2147483645;padding:10px 14px;border-radius:999px;' +
         'border:1px solid #a855f7;background:#1b1333;color:#fff;font-weight:700;cursor:pointer;';
       document.body.appendChild(fab);
     }
+    fab.style.bottom = inAdmin ? '14px' : '84px';
     fab.style.display = '';
     fab.textContent = editTouchMode ? 'SALIR DE EDICIÓN' : 'EDITAR ESTÉTICA';
     fab.style.background = editTouchMode ? '#7e22ce' : '#1b1333';
