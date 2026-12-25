@@ -13,7 +13,7 @@
   .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:10px}
   .cat-card{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
   .cat-img{width:100%;aspect-ratio:1/1;object-fit:cover;border:1px solid var(--line);background:rgba(0,0,0,.4)}
-  .pub-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line);background:rgba(9,7,17,.94);backdrop-filter:blur(12px);position:sticky;top:0;z-index:20}
+  .pub-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:rgba(9,7,17,.94);backdrop-filter:blur(12px);position:sticky;top:0;z-index:20}
   .pub-bar>div:first-child{min-width:0}
   .pub-bar .tag,.pub-bar strong{white-space:nowrap}
   .pub-bar>div:last-child{display:flex;gap:8px;align-items:center;flex-shrink:0}
@@ -92,8 +92,9 @@
     .sidebar nav button{flex:1;justify-content:center;padding:8px 6px;font-size:11px;border-radius:10px}
     .main-col .screens{padding:14px 14px 86px}
   }
-  @media (max-width:720px){
-    .pub-bar{gap:10px;padding:10px 14px}
+  @media (max-width:640px){
+    .pub-bar{flex-wrap:wrap;gap:10px;padding:10px 14px}
+    .pub-bar .tag,.pub-bar strong{white-space:normal}
     .pub-bar>div:last-child{width:100%}
     .pub-bar .btn{flex:1 1 auto}
   }
