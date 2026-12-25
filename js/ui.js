@@ -317,7 +317,7 @@ function buildCatalogHtml() {
       <div class="row" style="gap:12px;flex-wrap:wrap;">
         <div>
           <div class="tag" style="margin:0">PORTFOLIO &amp; TIENDA</div>
-          <h2 class="orb" style="margin:4px 0 2px;">GALERÍA DE PIEZAS Y DISEÑOS</h2>
+          <h2 class="orb" style="margin:4px 0 2px;">GALERÍA DE PIEZAS<br>Y DISEÑOS</h2>
           <p class="mu" style="margin:0;">Explora los diseños listos para reservar, tatuajes realizados, arte y grabados.</p>
         </div>
         <button class="btn sm ok" type="button" data-open-inquiry="">ENCARGO A MEDIDA</button>
