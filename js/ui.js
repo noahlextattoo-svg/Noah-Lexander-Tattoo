@@ -160,16 +160,18 @@ function renderRanks() {
   const box = $('#s-rank');
   if (!box || typeof RANKS === 'undefined' || !Array.isArray(RANKS)) return;
 
+  const hasManual = S.manualRank !== null && S.manualRank !== undefined && S.manualRank !== '' && RANKS[Number(S.manualRank)];
   const currentIdx = rankIdx();
   const xp = Number(S.xp || 0);
   const curRank = RANKS[currentIdx] || RANKS[0];
+  const curMin = Number(curRank.xp ?? curRank.min ?? 0);
   const curPerks = Array.isArray(curRank?.perks) ? curRank.perks : [];
 
   const summaryHtml = `
     <div class="panel" style="margin-bottom:12px;">
       <div class="tag">PROGRESIÓN DE RANGOS</div>
-      <h2 class="orb" style="margin:2px 0 6px;">RANGO ACTUAL: ${esc(curRank.k)} · ${esc(curRank.name || '')}</h2>
-      <div class="mu" style="font-size:14px;">Requisito: ${Number(curRank.min || 0)} XP · Tu XP: ${xp} XP</div>
+      <h2 class="orb" style="margin:2px 0 6px;">RANGO ACTUAL: ${esc(curRank.k)} · ${esc(curRank.n || curRank.name || '')}</h2>
+      <div class="mu" style="font-size:14px;">Requisito: ${curMin} XP · Tu XP: ${xp} XP</div>
       ${curPerks.length ? `
         <div style="margin-top:10px;">
           <div class="tag" style="margin:0 0 6px;">BENEFICIOS ACTIVOS</div>
@@ -182,8 +184,8 @@ function renderRanks() {
   `;
 
   const listHtml = RANKS.map((r, i) => {
-    const minXp = Number(r.min || 0);
-    const unlocked = xp >= minXp || i <= currentIdx;
+    const minXp = Number(r.xp ?? r.min ?? 0);
+    const unlocked = i === 0 || xp >= minXp || (hasManual && i <= currentIdx);
     const isCur = i === currentIdx;
     const isOpen = S.open === i;
     const perks = Array.isArray(r.perks) ? r.perks : [];
@@ -193,7 +195,7 @@ function renderRanks() {
         <div class="l">${esc(r.k)}</div>
         <div style="flex:1;">
           <div class="row">
-            <strong>${esc(r.name || `Rango ${r.k}`)}</strong>
+            <strong>${esc(r.n || r.name || `Rango ${r.k}`)}</strong>
             <span class="mu">Requisito: ${minXp} XP</span>
           </div>
           <div class="mu">${isCur ? 'Rango actual' : (unlocked ? 'Desbloqueado' : `Faltan ${Math.max(0, minXp - xp)} XP`)}</div>
@@ -213,6 +215,7 @@ function renderRanks() {
 
   box.innerHTML = summaryHtml + listHtml;
 }
+
 
 /* ============ PERFIL ============ */
 function renderProfile() {
