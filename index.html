@@ -235,16 +235,6 @@
 <script src="js/app.js?v=8"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  const pub = document.getElementById('s-catalog-pub');
-  if (!pub) return;
-  const markHero = () => {
-    const btn = [...pub.querySelectorAll('button,a')].find(el => /encargo a medida/i.test(el.textContent));
-    const box = btn?.closest('.panel, section, div');
-    if (box && box !== pub) box.classList.add('cat-hero');
-  };
-  markHero();
-  new MutationObserver(markHero).observe(pub, { childList: true, subtree: true });
-});
-</script>
+
 </body>
 </html>
