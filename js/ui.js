@@ -187,11 +187,16 @@ function renderRanks() {
     const minXp = Number(r.xp ?? r.min ?? 0);
     const unlocked = i === 0 || xp >= minXp || (hasManual && i <= currentIdx);
     const isCur = i === currentIdx;
-    const isOpen = S.open === i;
+    const isOpen = unlocked && S.open === i;
     const perks = Array.isArray(r.perks) ? r.perks : [];
 
     return `
-      <button type="button" class="rank ${isCur ? 'cur' : ''} ${unlocked ? '' : 'lock'}" data-rk="${i}">
+      <button
+        type="button"
+        class="rank ${isCur ? 'cur' : ''} ${unlocked ? '' : 'lock'}"
+        ${unlocked ? `data-rk="${i}"` : 'aria-disabled="true"'}
+        aria-expanded="${isOpen ? 'true' : 'false'}"
+      >
         <div class="l">${esc(r.k)}</div>
         <div style="flex:1;">
           <div class="row">
@@ -215,6 +220,7 @@ function renderRanks() {
 
   box.innerHTML = summaryHtml + listHtml;
 }
+
 
 
 /* ============ PERFIL ============ */
