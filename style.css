@@ -601,38 +601,27 @@ textarea:focus {
     align-items: stretch !important;
   }
 }
-/* Héroe dentro de #s-catalog-pub (inyectado por JS) */
-#s-catalog-pub .panel:first-child,
-#s-catalog-pub .hero,
-#s-catalog-pub .cat-hero,
-#s-catalog-pub .hero-row {
+/* Revertir marcas automáticas previas */
+#s-catalog-pub .cat-hero {
+  display: block !important;
+  flex-direction: initial !important;
+}
+
+/* Botón de encargo con tamaño normal (no encogido) */
+#s-catalog-pub [data-open-inquiry],
+#s-catalog-pub button[class*="btn"] {
+  white-space: nowrap;
+}
+
+/* Si el encabezado del catálogo tiene título y botón juntos */
+#s-catalog-pub > .panel:first-child .row,
+#s-catalog-pub > div:first-child .row,
+#s-catalog-pub .catalog-header,
+#s-catalog-pub .pub-hero {
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
-}
-
-#s-catalog-pub .panel:first-child > div:first-child,
-#s-catalog-pub .hero > div:first-child,
-#s-catalog-pub .cat-hero > div:first-child {
-  flex: 1 1 240px;
-  min-width: 0;
-}
-
-#s-catalog-pub .panel:first-child .btn,
-#s-catalog-pub .hero .btn,
-#s-catalog-pub .cat-hero .btn {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
-@media (max-width: 600px) {
-  #s-catalog-pub .panel:first-child,
-  #s-catalog-pub .hero,
-  #s-catalog-pub .cat-hero {
-    flex-direction: column;
-    align-items: stretch;
-  }
 }
