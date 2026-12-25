@@ -1,7 +1,22 @@
 (function () {
   const SCREEN_KEY = 'nl_last_screen_v1';
-  const PRIVATE_SCREENS = new Set(['s-admin', 's-profile']);
+  const PRIVATE_SCREENS = new Set(['s-admin', 's-profile', 's-prof']);
+  const SLUG_MAP = {
+    profile: 'prof',
+    prof: 'prof',
+    home: 'home',
+    catalog: 'catalog',
+    rank: 'rank',
+    admin: 'admin'
+  };
+
   let restoringScreen = false;
+  let userNavigatedManually = false;
+
+  function normalizeSlug(raw) {
+    const clean = String(raw || '').replace(/^s-/, '').replace(/^#/, '').trim().toLowerCase();
+    return SLUG_MAP[clean] || clean;
+  }
 
   function isLoggedIn() {
     const s = window.S || window.APP_STATE || null;
@@ -25,54 +40,76 @@
     const id = getCurrentScreenId();
     if (id && id !== 's-admin') {
       localStorage.setItem(SCREEN_KEY, id);
+      const slug = normalizeSlug(id);
+      if (slug && location.hash !== '#' + slug) {
+        try {
+          history.replaceState(null, '', '#' + slug);
+        } catch {}
+      }
     }
   }
 
   function findNavTrigger(slug) {
-    const selectors = [
-      `[data-screen="${slug}"]`,
-      `[data-nav="${slug}"]`,
-      `[data-tab="${slug}"]`,
-      `[href="#${slug}"]`,
-      `[onclick*="${slug}"]`
-    ];
-    for (const sel of selectors) {
-      const el = document.querySelector(sel);
-      if (el) return el;
+    const goSlug = normalizeSlug(slug);
+    return (
+      document.querySelector(`[data-go="${goSlug}"]`) ||
+      document.querySelector(`[data-screen="${slug}"], [data-nav="${slug}"], [data-tab="${slug}"], [href="#${slug}"]`) ||
+      null
+    );
+  }
+
+  function resolveScreenId(raw) {
+    const slug = normalizeSlug(raw);
+    if (!slug || slug === 'home' || slug === 'admin') return '';
+    const candidates = slug === 'prof' ? ['s-prof', 's-profile'] : [`s-${slug}`, `s-${raw.replace(/^s-/, '')}`];
+    return candidates.find(id => document.getElementById(id)) || candidates[0];
+  }
+
+  function getTargetScreenId() {
+    const hashSlug = (location.hash || '').replace(/^#/, '').trim();
+    if (hashSlug && hashSlug !== 'home' && hashSlug !== 'admin') {
+      return resolveScreenId(hashSlug);
     }
-    return null;
+    return resolveScreenId(localStorage.getItem(SCREEN_KEY) || '');
+  }
+
+  function forceScreen(targetId) {
+    const slug = normalizeSlug(targetId);
+    const navBtn = findNavTrigger(slug);
+    if (navBtn) {
+      navBtn.click();
+    } else if (typeof window.showScreen === 'function') {
+      window.showScreen(slug);
+    }
+    if (window.S && 'screen' in window.S) window.S.screen = slug;
   }
 
   function restoreSavedScreen() {
-    const savedId = localStorage.getItem(SCREEN_KEY);
-    if (!savedId || savedId === 's-home') return;
-    if (PRIVATE_SCREENS.has(savedId) && !isLoggedIn()) return;
-
-    const target = document.getElementById(savedId);
-    if (!target) return;
-
-    const slug = savedId.replace(/^s-/, '');
-    const navBtn = findNavTrigger(slug);
+    if (userNavigatedManually) return;
+    const targetId = getTargetScreenId();
+    if (!targetId) return;
+    if (PRIVATE_SCREENS.has(targetId) && !isLoggedIn()) return;
 
     restoringScreen = true;
     let attempts = 0;
 
     const timer = setInterval(() => {
       attempts++;
+      if (userNavigatedManually) {
+        clearInterval(timer);
+        restoringScreen = false;
+        return;
+      }
       const current = getCurrentScreenId();
-      if (current === savedId) {
+      if (current === targetId || normalizeSlug(current) === normalizeSlug(targetId)) {
         clearInterval(timer);
         setTimeout(() => {
           restoringScreen = false;
-        }, 300);
+        }, 400);
         return;
       }
-      if (navBtn) {
-        navBtn.click();
-      } else if (typeof window.showScreen === 'function') {
-        window.showScreen(slug);
-      }
-      if (attempts >= 8) {
+      forceScreen(targetId);
+      if (attempts >= 16) {
         clearInterval(timer);
         restoringScreen = false;
       }
@@ -80,10 +117,24 @@
   }
 
   function init() {
-    document.addEventListener('click', () => setTimeout(saveCurrentScreen, 80), true);
-    window.addEventListener('hashchange', saveCurrentScreen);
-    window.addEventListener('load', () => setTimeout(restoreSavedScreen, 350));
-    setTimeout(restoreSavedScreen, 450);
+    document.addEventListener(
+      'click',
+      e => {
+        if (restoringScreen) return;
+        if (e.isTrusted && e.target.closest('[data-go], [data-screen], [data-nav], [data-tab], [href^="#"]')) {
+          userNavigatedManually = true;
+        }
+        setTimeout(saveCurrentScreen, 80);
+      },
+      true
+    );
+
+    window.addEventListener('hashchange', () => {
+      if (!restoringScreen) saveCurrentScreen();
+    });
+    window.addEventListener('load', () => setTimeout(restoreSavedScreen, 400));
+    window.addEventListener('pageshow', () => setTimeout(restoreSavedScreen, 300));
+    setTimeout(restoreSavedScreen, 500);
   }
 
   if (document.readyState === 'loading') {
