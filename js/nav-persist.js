@@ -1,6 +1,7 @@
 (function () {
   const SCREEN_KEY = 'nl_last_screen_v1';
-  const PRIVATE_SCREENS = new Set(['s-admin', 's-profile', 's-prof']);
+  const PRIVATE_SCREENS = new Set(['s-admin']);
+  const AUTH_SCREENS = new Set(['s-prof', 's-profile']);
   const SLUG_MAP = {
     profile: 'prof',
     prof: 'prof',
@@ -10,42 +11,77 @@
     admin: 'admin'
   };
 
+  const bootTime = Date.now();
   let restoringScreen = false;
+  let restoreDone = false;
   let userNavigatedManually = false;
+  let authRetryTimer = null;
 
   function normalizeSlug(raw) {
     const clean = String(raw || '').replace(/^s-/, '').replace(/^#/, '').trim().toLowerCase();
     return SLUG_MAP[clean] || clean;
   }
 
-  function isLoggedIn() {
+  function getSupabaseClient() {
+    return window.sb || window.supabaseClient || window.supabase || null;
+  }
+
+  function hasStoredSupabaseSession() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.includes('auth-token')) continue;
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        const parsed = JSON.parse(raw);
+        const session = parsed?.currentSession || parsed?.session || parsed;
+        if (session?.access_token || session?.user?.id) return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  async function isLoggedIn() {
     const s = window.S || window.APP_STATE || null;
     if (s && (s.user || s.session || s.isAuthenticated || s.isAdmin)) return true;
     if (window.currentUserEmail) return true;
-    const auth = window.sb?.auth || window.supabaseClient?.auth || window.supabase?.auth;
-    return Boolean(auth?.session?.user);
+
+    const sb = getSupabaseClient();
+    if (sb?.auth?.session?.user) return true;
+
+    try {
+      const { data } = await sb?.auth?.getSession?.();
+      if (data?.session?.user) return true;
+    } catch {}
+
+    return hasStoredSupabaseSession();
   }
 
   function getCurrentScreenId() {
     const screens = Array.from(document.querySelectorAll('[id^="s-"]'));
     const active = screens.find(el => {
       if (el.id === 's-admin' && el.dataset.studioActive === '1') return false;
-      return el.classList.contains('on') || el.classList.contains('active') || el.offsetParent !== null;
+      const style = getComputedStyle(el);
+      const visible = style.display !== 'none' && style.visibility !== 'hidden' && el.offsetParent !== null;
+      return el.classList.contains('on') || el.classList.contains('active') || visible;
     });
     return active ? active.id : '';
   }
 
-  function saveCurrentScreen() {
+  function saveCurrentScreen(force = false) {
     if (restoringScreen) return;
+    if (!force && !restoreDone && Date.now() - bootTime < 2200) return;
+
     const id = getCurrentScreenId();
-    if (id && id !== 's-admin') {
-      localStorage.setItem(SCREEN_KEY, id);
-      const slug = normalizeSlug(id);
-      if (slug && location.hash !== '#' + slug) {
-        try {
-          history.replaceState(null, '', '#' + slug);
-        } catch {}
-      }
+    if (!id || id === 's-admin') return;
+    if (!force && id === 's-home' && !userNavigatedManually && !restoreDone) return;
+
+    localStorage.setItem(SCREEN_KEY, id);
+    const slug = normalizeSlug(id);
+    if (slug && location.hash !== '#' + slug) {
+      try {
+        history.replaceState(null, '', '#' + slug);
+      } catch {}
     }
   }
 
@@ -77,6 +113,7 @@
     const slug = normalizeSlug(targetId);
     const navBtn = findNavTrigger(slug);
     if (navBtn) {
+      navBtn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
       navBtn.click();
     } else if (typeof window.showScreen === 'function') {
       window.showScreen(slug);
@@ -84,11 +121,26 @@
     if (window.S && 'screen' in window.S) window.S.screen = slug;
   }
 
-  function restoreSavedScreen() {
-    if (userNavigatedManually) return;
+  async function restoreSavedScreen(allowAuthRetry = true) {
+    if (userNavigatedManually || restoringScreen) return;
     const targetId = getTargetScreenId();
-    if (!targetId) return;
-    if (PRIVATE_SCREENS.has(targetId) && !isLoggedIn()) return;
+    if (!targetId) {
+      restoreDone = true;
+      return;
+    }
+
+    if (PRIVATE_SCREENS.has(targetId) && !(await isLoggedIn())) {
+      restoreDone = true;
+      return;
+    }
+
+    const logged = await isLoggedIn();
+    if (AUTH_SCREENS.has(targetId) && !logged && allowAuthRetry) {
+      // Espera a que Supabase hidrate la sesión antes de rendirse
+      clearTimeout(authRetryTimer);
+      authRetryTimer = setTimeout(() => restoreSavedScreen(false), 900);
+      return;
+    }
 
     restoringScreen = true;
     let attempts = 0;
@@ -98,22 +150,39 @@
       if (userNavigatedManually) {
         clearInterval(timer);
         restoringScreen = false;
+        restoreDone = true;
         return;
       }
       const current = getCurrentScreenId();
       if (current === targetId || normalizeSlug(current) === normalizeSlug(targetId)) {
         clearInterval(timer);
-        setTimeout(() => {
-          restoringScreen = false;
-        }, 400);
+        restoringScreen = false;
+        restoreDone = true;
+        saveCurrentScreen(true);
         return;
       }
       forceScreen(targetId);
-      if (attempts >= 16) {
+      if (attempts >= 24) {
         clearInterval(timer);
         restoringScreen = false;
+        restoreDone = true;
       }
     }, 250);
+  }
+
+  function bindAuthListener() {
+    const sb = getSupabaseClient();
+    const auth = sb?.auth;
+    if (!auth?.onAuthStateChange || auth._navPersistBound) return;
+    auth._navPersistBound = true;
+    auth.onAuthStateChange((event, session) => {
+      if (userNavigatedManually) return;
+      const targetId = getTargetScreenId();
+      if (session?.user && AUTH_SCREENS.has(targetId)) {
+        restoreDone = false;
+        setTimeout(() => restoreSavedScreen(false), 150);
+      }
+    });
   }
 
   function init() {
@@ -121,20 +190,34 @@
       'click',
       e => {
         if (restoringScreen) return;
-        if (e.isTrusted && e.target.closest('[data-go], [data-screen], [data-nav], [data-tab], [href^="#"]')) {
+        const navHit = e.target.closest('[data-go], [data-screen], [data-nav], [data-tab], [href^="#"]');
+        if (e.isTrusted && navHit) {
           userNavigatedManually = true;
+          restoreDone = true;
+          setTimeout(() => saveCurrentScreen(true), 80);
         }
-        setTimeout(saveCurrentScreen, 80);
       },
       true
     );
 
     window.addEventListener('hashchange', () => {
-      if (!restoringScreen) saveCurrentScreen();
+      if (!restoringScreen && (restoreDone || userNavigatedManually)) {
+        saveCurrentScreen(true);
+      }
     });
-    window.addEventListener('load', () => setTimeout(restoreSavedScreen, 400));
-    window.addEventListener('pageshow', () => setTimeout(restoreSavedScreen, 300));
-    setTimeout(restoreSavedScreen, 500);
+
+    window.addEventListener('load', () => {
+      bindAuthListener();
+      setTimeout(() => restoreSavedScreen(true), 450);
+    });
+    window.addEventListener('pageshow', () => {
+      bindAuthListener();
+      setTimeout(() => restoreSavedScreen(true), 350);
+    });
+    setTimeout(() => {
+      bindAuthListener();
+      restoreSavedScreen(true);
+    }, 600);
   }
 
   if (document.readyState === 'loading') {
