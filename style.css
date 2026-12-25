@@ -13,6 +13,8 @@
   --re: #ef4444;
   --tx: #f5f3ff;
   --mu: #a59ec4;
+  --font-display: 'Chakra Petch', 'Rajdhani', system-ui, -apple-system, sans-serif;
+  --font-body: 'Rajdhani', system-ui, -apple-system, sans-serif;
 }
 
 *,
@@ -26,7 +28,7 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100dvh;
-  font-family: 'Rajdhani', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-body);
   background:
     radial-gradient(circle at 18% 12%, rgba(168, 85, 247, 0.22), transparent 42%),
     radial-gradient(circle at 85% 20%, rgba(34, 230, 255, 0.12), transparent 38%),
@@ -46,8 +48,14 @@ body {
   display: block;
 }
 
-.orb {
-  font-family: 'Orbitron', sans-serif;
+h1,
+h2,
+h3,
+.orb,
+.brand-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .mu {
@@ -56,8 +64,9 @@ body {
 
 .tag {
   display: inline-block;
-  font-family: 'Orbitron', sans-serif;
+  font-family: var(--font-display);
   font-size: 10px;
+  font-weight: 700;
   letter-spacing: 1.5px;
   text-transform: uppercase;
   color: var(--ac-2);
@@ -97,7 +106,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-family: 'Orbitron', sans-serif;
+  font-family: var(--font-display);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.9px;
@@ -162,7 +171,7 @@ input,
 select,
 textarea {
   width: 100%;
-  font-family: 'Rajdhani', sans-serif;
+  font-family: var(--font-body);
   font-size: 15px;
   color: var(--tx);
   background: rgba(6, 4, 14, 0.65);
@@ -208,7 +217,6 @@ textarea:focus {
 
 .auth h1 {
   margin: 4px 0 6px;
-  font-family: 'Orbitron', sans-serif;
   font-size: 20px;
   letter-spacing: 1px;
 }
@@ -225,7 +233,7 @@ textarea:focus {
   background: none;
   border: 0;
   color: var(--ac-2);
-  font-family: 'Rajdhani', sans-serif;
+  font-family: var(--font-body);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -244,9 +252,11 @@ textarea:focus {
 }
 
 .tabs button {
-  font-family: 'Orbitron', sans-serif;
+  font-family: var(--font-display);
   font-size: 10px;
+  font-weight: 700;
   letter-spacing: 0.8px;
+  text-transform: uppercase;
   color: var(--mu);
   background: rgba(15, 11, 29, 0.8);
   border: 1px solid var(--line);
@@ -275,7 +285,7 @@ textarea:focus {
 
 .res b {
   display: block;
-  font-family: 'Orbitron', sans-serif;
+  font-family: var(--font-display);
   font-size: 18px;
 }
 
@@ -316,8 +326,8 @@ textarea:focus {
   border-radius: 14px;
   display: grid;
   place-items: center;
-  font-family: 'Orbitron', sans-serif;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-weight: 700;
   font-size: 20px;
   color: #fff;
   background: linear-gradient(135deg, #7c3aed, #22e6ff);
@@ -326,9 +336,9 @@ textarea:focus {
 }
 
 .rk {
-  font-family: 'Orbitron', sans-serif;
+  font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 800;
+  font-weight: 700;
   padding: 8px 14px;
   border-radius: 12px;
   background: rgba(168, 85, 247, 0.2);
@@ -367,9 +377,10 @@ textarea:focus {
 }
 
 .st {
-  font-family: 'Orbitron', sans-serif;
+  font-family: var(--font-display);
   font-size: 9px;
   letter-spacing: 0.8px;
+  text-transform: uppercase;
   padding: 3px 8px;
   border-radius: 999px;
   border: 1px solid var(--line);
@@ -428,8 +439,8 @@ textarea:focus {
   border-radius: 10px;
   display: grid;
   place-items: center;
-  font-family: 'Orbitron', sans-serif;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-weight: 700;
   background: rgba(168, 85, 247, 0.2);
 }
 
@@ -500,6 +511,7 @@ textarea:focus {
     grid-template-columns: 1fr;
   }
 }
+
 .adm-box {
   margin-top: 12px;
   border: 1px solid var(--line);
@@ -516,8 +528,9 @@ textarea:focus {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-family: 'Orbitron', sans-serif;
+  font-family: var(--font-display);
   font-size: 11px;
+  font-weight: 700;
   letter-spacing: 0.9px;
   text-transform: uppercase;
   color: var(--tx);
@@ -552,13 +565,4 @@ textarea:focus {
   border: 1px solid var(--line);
   color: var(--ac-2);
   background: rgba(34, 230, 255, 0.08);
-}
-:root{
-  --font-display: 'Chakra Petch', 'Rajdhani', sans-serif;
-}
-
-h1, h2, h3, .orb, .tag, .brand-title{
-  font-family: var(--font-display) !important;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
