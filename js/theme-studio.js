@@ -257,7 +257,16 @@
     if (typeof window.toast === 'function') window.toast('Estilo guardado para el elemento');
   });
 
-  document.addEventListener('click', e => {
+document.addEventListener('click', e => {
+    const tabBtn = e.target.closest('#s-admin .tabs [data-atab="studio"]');
+    if (tabBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (window.S) window.S.adminTab = 'studio';
+      injectTabIntoAdmin();
+      return;
+    }
+
     const pick = e.target.closest('[data-studio-pick]');
     if (pick) {
       const sel = pick.getAttribute('data-studio-pick');
@@ -287,14 +296,23 @@
       if (host) renderStudioPanel(host, '');
       if (typeof window.toast === 'function') window.toast('Estilos por elemento borrados');
     }
+  }, true);
+
+  let observerTimer = null;
+  const adminObserver = new MutationObserver(() => {
+    clearTimeout(observerTimer);
+    observerTimer = setTimeout(() => {
+      injectTabIntoAdmin();
+      applyThemeStudio();
+    }, 30);
   });
 
-  const origRenderAdmin = window.renderAdmin;
-  if (typeof origRenderAdmin === 'function') {
-    window.renderAdmin = function () {
-      origRenderAdmin.apply(this, arguments);
-      injectTabIntoAdmin();
-    };
+  function startObserver() {
+    const adminHost = document.getElementById('s-admin');
+    if (adminHost) {
+      adminObserver.observe(adminHost, { childList: true, subtree: false });
+    }
+    injectTabIntoAdmin();
   }
 
   const origRender = window.render;
@@ -308,6 +326,11 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     applyThemeStudio();
-    setTimeout(injectTabIntoAdmin, 200);
+    startObserver();
   });
+
+  if (document.readyState !== 'loading') {
+    applyThemeStudio();
+    startObserver();
+  }
 })();
