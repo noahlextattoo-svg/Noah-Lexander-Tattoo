@@ -617,9 +617,9 @@ textarea:focus {
 #publicView .screens h2,
 #s-catalog-pub h1,
 #s-catalog-pub h2 {
-  font-family: var(--font-body) !important;
-  font-size: 22px !important;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: 0.6px;
+  font-family: 'Rajdhani', system-ui, -apple-system, sans-serif !important;
+  font-size: 20px !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.002em !important;
+  margin-top: 4px !important;
 }
