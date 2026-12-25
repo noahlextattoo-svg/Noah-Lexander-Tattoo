@@ -18,12 +18,12 @@ const ENABLE_MISSIONS = false;
 
 /* ============ RANGOS ============ */
 const RANKS = [
-  { k: 'E', r: 'E', n: 'Iniciado',   xp: 0,    ms: 0,  perks: ['Acceso al sistema', 'Misiones diarias'] },
-  { k: 'D', r: 'D', n: 'Aprendiz',   xp: 500,  ms: 2,  perks: ['Misiones semanales', 'Primer título'] },
-  { k: 'C', r: 'C', n: 'Aventurero', xp: 1500, ms: 5,  perks: ['Misiones secretas', 'Catálogo ampliado'] },
-  { k: 'B', r: 'B', n: 'Guerrero',   xp: 3500, ms: 9,  perks: ['Eventos especiales', 'Recompensas de rango B'] },
-  { k: 'A', r: 'A', n: 'Élite',      xp: 5000, ms: 14, perks: ['Ediciones limitadas', 'Prioridad de agenda'] },
-  { k: 'S', r: 'S', n: 'Leyenda',    xp: 7000, ms: 20, perks: ['Rango máximo', 'Beneficios exclusivos'] }
+  { k: 'E', r: 'E', n: 'Iniciado',   xp: 0,    ms: 0,  perks: ['Acceso al sistema'] },
+  { k: 'D', r: 'D', n: 'Aprendiz',   xp: 100,  ms: 2,  perks: ['Desbloqueo de pegatinas especiales'] },
+  { k: 'C', r: 'C', n: 'Aventurero', xp: 300, ms: 5,  perks: ['Catálogo ampliado'] },
+  { k: 'B', r: 'B', n: 'Guerrero',   xp: 600, ms: 9,  perks: ['Desbloqueo de láminas y prints exclusivos de colección'] },
+  { k: 'A', r: 'A', n: 'Élite',      xp: 1000, ms: 14, perks: ['Ediciones limitadas', 'Print exclusivo gratuito del diseño tatuado en piezas grandes (+1.000 €)', 'Prioridad de agenda'] },
+  { k: 'S', r: 'S', n: 'Leyenda',    xp: 1500, ms: 20, perks: ['Rango máximo', 'Beneficios exclusivos', 'Desbloqueo de la camiseta exclusiva de edición limitada'] }
 ];
 
 const AVATARS = [
