@@ -14,14 +14,15 @@
   --tx: #f5f3ff;
   --mu: #a59ec4;
   --font-all: 'Orbitron', sans-serif;
+  --font-body: 'Rajdhani', sans-serif;
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
-  font-family: var(--font-all) !important;
-  font-style: normal !important;
+  font-family: var(--font-all);
+  font-style: normal;
 }
 
 html,
@@ -600,4 +601,25 @@ textarea:focus {
     flex-direction: column;
     align-items: stretch;
   }
+}
+
+/* PORTFOLIO & TIENDA: Orbitron 10px */
+#publicView .screens .tag,
+#s-catalog-pub .tag {
+  font-family: var(--font-all) !important;
+  font-size: 10px !important;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+/* GALERÍA DE PIEZAS Y DISEÑOS: Rajdhani 14px */
+#publicView .screens h1,
+#publicView .screens h2,
+#s-catalog-pub h1,
+#s-catalog-pub h2 {
+  font-family: var(--font-body) !important;
+  font-size: 14px !important;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.6px;
 }
