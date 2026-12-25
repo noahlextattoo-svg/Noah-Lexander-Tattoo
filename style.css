@@ -553,75 +553,51 @@ textarea:focus {
   transform: translate(-50%, 0);
 }
 
-/* Héroe público: texto a la izquierda, botón ENCARGO A MEDIDA a la derecha */
-#publicView .hero,
-#publicView .panel.hero,
-#publicView .hero-box,
-#publicView .hero-head,
-#publicView .gallery-head,
-#publicView .panel:has(> .btn),
-#publicView .panel:has(> a.btn) {
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 16px !important;
-  flex-wrap: wrap !important;
-}
-
-#publicView .hero > :first-child,
-#publicView .panel.hero > :first-child,
-#publicView .panel:has(> .btn) > :first-child,
-#publicView .panel:has(> a.btn) > :first-child {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-
-#publicView .hero .btn,
-#publicView .hero-actions,
-#publicView .hero-cta,
-#publicView .panel > .btn,
-#publicView .panel > a.btn {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
 @media (max-width: 900px) {
   .home-grid {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 560px) {
-  #publicView .hero,
-  #publicView .panel.hero,
-  #publicView .panel:has(> .btn),
-  #publicView .panel:has(> a.btn) {
-    flex-direction: column !important;
-    align-items: stretch !important;
-  }
-}
-/* Revertir marcas automáticas previas */
-#s-catalog-pub .cat-hero {
-  display: block !important;
-  flex-direction: initial !important;
-}
-
-/* Botón de encargo con tamaño normal (no encogido) */
-#s-catalog-pub [data-open-inquiry],
-#s-catalog-pub button[class*="btn"] {
-  white-space: nowrap;
-}
-
-/* Si el encabezado del catálogo tiene título y botón juntos */
-#s-catalog-pub > .panel:first-child .row,
-#s-catalog-pub > div:first-child .row,
-#s-catalog-pub .catalog-header,
-#s-catalog-pub .pub-hero {
+/* Fila título + botón en paneles (ej. ACCESOS RÁPIDOS + ENCARGO A MEDIDA) */
+#s-home .panel .row,
+#s-catalog-pub .panel .row,
+#publicView .panel .row {
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
   flex-wrap: wrap;
+}
+
+#s-home .panel .row .tag,
+#s-catalog-pub .panel .row .tag,
+#publicView .panel .row .tag {
+  margin: 0;
+}
+
+/* Botonera secundaria dentro de paneles */
+#s-home .adm-acts,
+#s-catalog-pub .adm-acts,
+#publicView .adm-acts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.adm-acts .btn,
+[data-open-inquiry] {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  #s-home .panel .row,
+  #s-catalog-pub .panel .row,
+  #publicView .panel .row {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
