@@ -3,91 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
 <title>NOAH LEXANDER · SISTEMA DE CAZADORES & CATÁLOGO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=19">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=4">
 <style>
   .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:10px}
   .cat-card{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
   .cat-img{width:100%;aspect-ratio:1/1;object-fit:cover;border:1px solid var(--line);background:rgba(0,0,0,.4)}
-  .pub-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(9,7,17,.94);backdrop-filter:blur(12px);position:sticky;top:0;z-index:20}
-  .modal-bg{position:fixed;inset:0;background:rgba(4,3,10,.86);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
+  .pub-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(6,9,19,.95);position:sticky;top:0;z-index:20}
+  .modal-bg{position:fixed;inset:0;background:rgba(2,4,10,.86);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
   .modal-bg.hide{display:none}
   .modal-box{width:100%;max-width:460px;max-height:90vh;overflow:auto}
-
-  /* Layout dashboard tipo 3ª referencia */
-  .shell{display:flex;min-height:100dvh;width:100%}
-  .sidebar{
-    width:248px;
-    flex-shrink:0;
-    display:flex;
-    flex-direction:column;
-    gap:16px;
-    padding:18px 14px;
-    background:rgba(14,10,28,.92);
-    border-right:1px solid var(--line);
-    position:sticky;
-    top:0;
-    height:100dvh;
-  }
-  .brand-box{display:flex;align-items:center;gap:10px;padding:6px 8px}
-  .brand-badge{
-    width:40px;height:40px;border-radius:12px;
-    display:grid;place-items:center;
-    font-family:Orbitron;font-weight:800;font-size:14px;
-    color:#fff;
-    background:linear-gradient(135deg,#7c3aed,#a855f7);
-    box-shadow:0 0 18px rgba(168,85,247,.45);
-  }
-  .brand-title{font-family:Orbitron;font-size:12px;letter-spacing:1px;font-weight:800}
-  .sidebar nav{display:flex;flex-direction:column;gap:6px;position:static;border:0;background:none;padding:0;flex:1}
-  .sidebar nav button{
-    display:flex;align-items:center;gap:10px;
-    padding:11px 12px;border-radius:12px;
-    text-align:left;font-size:14px;
-    border:1px solid transparent;
-    background:transparent;color:var(--mu);
-    cursor:pointer;
-  }
-  .sidebar nav button.on{
-    color:#fff;
-    background:rgba(168,85,247,.18);
-    border-color:rgba(168,85,247,.45);
-    box-shadow:0 0 16px rgba(168,85,247,.2);
-  }
-  .side-foot{
-    padding:12px;border-radius:12px;
-    background:rgba(22,17,44,.85);
-    border:1px solid var(--line);
-  }
-  .main-col{flex:1;min-width:0;display:flex;flex-direction:column}
-  .topbar{
-    display:flex;align-items:center;justify-content:space-between;gap:12px;
-    padding:14px 20px;
-    border-bottom:1px solid var(--line);
-    background:rgba(9,7,17,.82);
-    backdrop-filter:blur(10px);
-    position:sticky;top:0;z-index:15;
-  }
-  .main-col .screens{flex:1;padding:20px;max-width:1240px;width:100%;margin:0 auto}
-
-  @media (max-width:860px){
-    .shell{flex-direction:column}
-    .sidebar{
-      position:fixed;left:0;right:0;bottom:0;top:auto;
-      width:100%;height:auto;flex-direction:row;align-items:center;
-      padding:8px 10px;gap:6px;
-      border-right:0;border-top:1px solid var(--line);
-      z-index:30;
-    }
-    .brand-box,.side-foot{display:none}
-    .sidebar nav{flex-direction:row;justify-content:space-around;gap:4px;flex:1}
-    .sidebar nav button{flex:1;justify-content:center;padding:8px 6px;font-size:11px;border-radius:10px}
-    .main-col .screens{padding:14px 14px 86px}
-  }
 </style>
 </head>
 <body>
@@ -99,9 +26,9 @@
       <div class="tag" style="margin:0">NOAH LEXANDER TATTOO</div>
       <strong style="font-family:Orbitron;font-size:14px;letter-spacing:1px">CATÁLOGO & ENCARGOS</strong>
     </div>
-    <div style="display:flex;gap:8px;align-items:center">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <button class="btn sm ok" type="button" data-open-inquiry="">PEDIR DISEÑO / ENCARGO</button>
-      <button class="btn sm" type="button" id="btnOpenClub">ACCEDER AL SISTEMA</button>
+      <button class="btn sm" type="button" id="btnOpenClub">CLUB PRIVADO</button>
     </div>
   </header>
   <main class="screens" style="padding-bottom:32px">
@@ -133,56 +60,33 @@
 
 <!-- APP PRIVADA (CLUB DE CAZADORES APROBADOS) -->
 <div id="app" class="app hide">
-  <div class="shell">
-    <aside class="sidebar" aria-label="Navegación principal">
-      <div class="brand-box">
-        <div class="brand-badge">NL</div>
-        <div>
-          <div class="brand-title">HUNTER SYSTEM</div>
-          <div class="mu" style="font-size:11px">Dashboard</div>
-        </div>
-      </div>
-
-      <nav aria-label="Navegación principal">
-        <button class="on" data-go="home" type="button">INICIO</button>
-        <button data-go="catalog" type="button">CATÁLOGO</button>
-        <button data-go="rank" type="button">RANGOS</button>
-        <button data-go="prof" type="button">PERFIL</button>
-        <button id="adminNav" class="hide" data-go="admin" type="button">ADMIN</button>
-      </nav>
-
-      <div class="side-foot" id="sideStatus">
-        <div class="mu" style="font-size:11px">Estado de ficha</div>
-        <div id="sideRankLine" style="font-size:13px;font-weight:700">Rango · Nivel</div>
-      </div>
-    </aside>
-
-    <div class="main-col">
-      <header class="topbar">
-        <div class="tag" style="margin:0">CENTRO DE MANDO</div>
-        <button class="btn sm ok" type="button" data-open-inquiry="">ENCARGO</button>
-      </header>
-
-      <main id="screens" class="screens">
-        <section id="s-home" class="scr on"></section>
-        <section id="s-catalog" class="scr"></section>
-        <section id="s-rank" class="scr"></section>
-        <section id="s-prof" class="scr"></section>
-        <section id="s-admin" class="scr"></section>
-      </main>
-    </div>
-  </div>
+  <main id="screens" class="screens">
+    <section id="s-home" class="scr on"></section>
+    <section id="s-miss" class="scr"></section>
+    <section id="s-catalog" class="scr"></section>
+    <section id="s-rank" class="scr"></section>
+    <section id="s-prof" class="scr"></section>
+    <section id="s-admin" class="scr"></section>
+  </main>
+  <nav aria-label="Navegación principal">
+    <button class="on" data-go="home">INICIO</button>
+    <button data-go="miss">MISIONES</button>
+    <button data-go="catalog">CATÁLOGO</button>
+    <button data-go="rank">RANGOS</button>
+    <button data-go="prof">PERFIL</button>
+    <button id="adminNav" class="hide" data-go="admin">ADMIN</button>
+  </nav>
 </div>
 
-<!-- MODAL DE ENCARGO / SOLICITUD DE RESERVA -->
+<!-- MODAL DE ENCARGO / SOLICITUD DE DISEÑO -->
 <div id="inquiryModal" class="modal-bg hide" role="dialog" aria-modal="true">
   <div class="panel modal-box">
     <div class="row">
-      <div id="inqTag" class="tag" style="margin:0">SOLICITUD DE DISEÑO / ENCARGO</div>
+      <div class="tag" style="margin:0">SOLICITUD DE DISEÑO / ENCARGO</div>
       <button class="btn sm" type="button" id="closeInquiryModal">CERRAR</button>
     </div>
     <h3 id="inqItemTitle" style="margin:8px 0 4px;font-size:17px">Encargo personalizado</h3>
-    <p id="inqSubtitle" class="mu" style="margin-bottom:12px">Cuéntame tu idea, tamaño aproximado, zona o qué pieza te interesa.</p>
+    <p class="mu" style="margin-bottom:12px">Cuéntame tu idea, tamaño aproximado, zona o qué pieza te interesa.</p>
     <form id="inquiryForm">
       <input type="hidden" id="inqItemId" value="">
       <label>Tu nombre o alias
@@ -191,35 +95,17 @@
       <label>Contacto (Instagram, WhatsApp o correo)
         <input id="inqContact" type="text" required placeholder="Ej. @tu_instagram o 600000000">
       </label>
-
-      <!-- Modo reserva (diseño ya listo) -->
-      <div id="inqDesignFields" class="hide">
-        <label>Zona del cuerpo
-          <input id="inqZone" type="text" placeholder="Ej. Antebrazo, gemelo, costilla...">
-        </label>
-        <label>Tamaño aproximado
-          <input id="inqSize" type="text" placeholder="Ej. 12–15 cm">
-        </label>
-        <label>Disponibilidad
-          <input id="inqAvailability" type="text" placeholder="Ej. Tardes entre semana, sábados...">
-        </label>
-      </div>
-
-      <!-- Modo encargo general -->
-      <div id="inqCustomFields">
-        <label>Tipo de solicitud
-          <select id="inqType">
-            <option value="tatuaje">Cita / Tatuaje de diseño</option>
-            <option value="diseno">Diseño personalizado</option>
-            <option value="grabado">Grabado a mano (cuadro, espejo, cristal)</option>
-            <option value="merch">Arte / Print / Merch</option>
-          </select>
-        </label>
-        <label>Detalles de tu idea
-          <textarea id="inqNotes" rows="4" style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px" placeholder="Tamaño en cm, zona del cuerpo, estilo, dedicatoria..."></textarea>
-        </label>
-      </div>
-
+      <label>Tipo de solicitud
+        <select id="inqType">
+          <option value="tatuaje">Cita / Tatuaje de diseño</option>
+          <option value="diseno">Diseño personalizado</option>
+          <option value="grabado">Grabado a mano (cuadro, espejo, cristal)</option>
+          <option value="merch">Arte / Print / Merch</option>
+        </select>
+      </label>
+      <label>Detalles de tu idea
+        <textarea id="inqNotes" rows="4" required style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px;font:500 15px Rajdhani" placeholder="Tamaño en cm, zona del cuerpo, estilo, dedicatoria..."></textarea>
+      </label>
       <button class="btn ok" type="submit" style="margin-top:14px">ENVIAR SOLICITUD</button>
     </form>
   </div>
@@ -229,12 +115,8 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config.js?v=6"></script>
-<script src="js/auth.js?v=6"></script>
-<script src="js/ui.js?v=19"></script>
-<script src="js/app.js?v=8"></script>
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-
+<script src="js/data.js?v=4"></script>
+<script src="js/ui.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>
