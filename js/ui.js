@@ -18,6 +18,57 @@ function toast(msg) {
   toast._t = setTimeout(() => el.classList.remove('on'), 2600);
 }
 
+const DEFAULT_THEME = {
+  headingFont: "'Rajdhani', system-ui, sans-serif",
+  bodyFont: "'Rajdhani', system-ui, sans-serif",
+  tagSize: 10,
+  headingSize: 20,
+  bodySize: 15,
+  accent: '#a855f7',
+  muColor: '#a59ec4',
+  encargoWrap: 'normal'
+};
+
+function getThemeConfig() {
+  try {
+    const raw = localStorage.getItem('nl_theme_v1');
+    return { ...DEFAULT_THEME, ...(raw ? JSON.parse(raw) : {}) };
+  } catch {
+    return { ...DEFAULT_THEME };
+  }
+}
+
+function applyThemeConfig(cfg = null) {
+  const t = { ...getThemeConfig(), ...(cfg || {}) };
+  const root = document.documentElement;
+
+  root.style.setProperty('--mu', t.muColor);
+  root.style.setProperty('--accent-admin', t.accent);
+
+  let styleEl = document.getElementById('admin-theme-overrides');
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'admin-theme-overrides';
+    document.head.appendChild(styleEl);
+  }
+
+  styleEl.textContent = `
+    #publicView .screens .tag { font-size: ${Number(t.tagSize)}px !important; }
+    #publicView .screens h1, #publicView .screens h2 {
+      font-family: ${t.headingFont} !important;
+      font-size: ${Number(t.headingSize)}px !important;
+    }
+    #publicView .screens .mu, #s-catalog-pub .mu {
+      font-family: ${t.bodyFont} !important;
+      font-size: ${Number(t.bodySize)}px !important;
+      color: var(--mu) !important;
+    }
+    #s-catalog-pub .cat-head-btn {
+      white-space: ${t.encargoWrap === 'nowrap' ? 'nowrap' : 'normal'} !important;
+    }
+  `;
+}
+
 function rankIdx() {
   if (typeof RANKS === 'undefined' || !Array.isArray(RANKS) || !RANKS.length) return 0;
   if (S.manualRank !== null && S.manualRank !== undefined && S.manualRank !== '' && RANKS[Number(S.manualRank)]) {
@@ -396,6 +447,7 @@ function renderAdmin() {
       <button type="button" data-atab="access" class="${tab === 'access' ? 'on' : ''}">ACCESO</button>
       <button type="button" data-atab="xp" class="${tab === 'xp' ? 'on' : ''}">XP / NOIX</button>
       <button type="button" data-atab="catalog" class="${tab === 'catalog' ? 'on' : ''}">CATÁLOGO / ENCARGOS</button>
+      <button type="button" data-atab="theme" class="${tab === 'theme' ? 'on' : ''}">ESTÉTICA</button>
     </div>
   `;
 
@@ -588,6 +640,30 @@ function renderAdmin() {
     ].join('');
   }
 
+  if (tab === 'theme') {
+    const t = getThemeConfig();
+    const themeHtml = `
+      <form id="themeForm">
+        <label>Tamaño tag (px) <input id="thTagSize" type="number" min="8" max="24" value="${Number(t.tagSize)}"></label>
+        <label>Tamaño títulos catálogo (px) <input id="thHeadingSize" type="number" min="14" max="42" value="${Number(t.headingSize)}"></label>
+        <label>Tamaño textos .mu (px) <input id="thBodySize" type="number" min="11" max="24" value="${Number(t.bodySize)}"></label>
+        <label>Color .mu <input id="thMuColor" type="color" value="${esc(t.muColor)}"></label>
+        <label>Color acento <input id="thAccent" type="color" value="${esc(t.accent)}"></label>
+        <label>Botón encargo
+          <select id="thEncargoWrap">
+            <option value="normal" ${t.encargoWrap === 'normal' ? 'selected' : ''}>Partir en líneas</option>
+            <option value="nowrap" ${t.encargoWrap === 'nowrap' ? 'selected' : ''}>Una sola línea</option>
+          </select>
+        </label>
+        <div class="adm-acts" style="margin-top:12px;">
+          <button class="btn sm ok" type="submit">GUARDAR ESTÉTICA</button>
+          <button class="btn sm" type="button" id="resetThemeBtn">RESTAURAR</button>
+        </div>
+      </form>
+    `;
+    body = admBox('Estética de la web', themeHtml, { open: true });
+  }
+
   host.innerHTML = tabsHtml + body;
 }
 
@@ -626,4 +702,5 @@ function render() {
   renderProfile();
   renderCatalog();
   if (S.isAdmin) renderAdmin();
+  applyThemeConfig();
 }
