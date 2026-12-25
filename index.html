@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 <style>
   .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:10px}
   .cat-card{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
@@ -17,8 +17,9 @@
   .pub-brand{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
   .pub-brand .tag,.pub-brand strong{display:block;white-space:normal;line-height:1.15}
   .pub-brand strong{font-family:Orbitron;font-size:14px;letter-spacing:1px}
-  #publicView .screens .tag{font-size:11px;letter-spacing:1.2px;line-height:1.15}
-  #publicView .screens h1,#publicView .screens h2{font-family:Orbitron;font-size:22px;font-weight:800;letter-spacing:.8px;line-height:1.15}
+  #publicView .screens .tag{font-family:'Orbitron',sans-serif!important;font-size:10px!important;letter-spacing:1.5px;line-height:1.15;text-transform:uppercase}
+  #publicView .screens h1,#publicView .screens h2{font-family:'Rajdhani',system-ui,-apple-system,sans-serif!important;font-size:20px!important;font-weight:700;letter-spacing:-0.002em;line-height:1.2;margin-top:4px}
+  #publicView .screens .mu,#s-catalog-pub .mu{font-family:'Rajdhani',system-ui,-apple-system,sans-serif!important;color:var(--mu)!important;margin:0!important}
   .pub-bar>div:last-child{display:flex;gap:8px;align-items:center;flex-shrink:0}
   .pub-bar .btn{min-height:54px!important;height:auto;padding:8px 12px!important;font-size:11px!important;line-height:1.2!important;border-radius:10px!important;text-align:center}
   .modal-bg{position:fixed;inset:0;background:rgba(4,3,10,.86);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
@@ -99,7 +100,7 @@
     .pub-bar{gap:8px;padding:10px 12px}
     .pub-bar>div:last-child{gap:6px}
     .pub-bar .btn{padding:8px 9px!important;font-size:10px!important}
-    #publicView .screens h1,#publicView .screens h2{font-size:19px}
+    #publicView .screens h1,#publicView .screens h2{font-size:19px!important}
   }
 </style>
 </head>
@@ -244,7 +245,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js?v=6"></script>
 <script src="js/auth.js?v=6"></script>
-<script src="js/ui.js?v=19"></script>
+<script src="js/ui.js?v=20"></script>
 <script src="js/app.js?v=8"></script>
 </body>
 </html>
