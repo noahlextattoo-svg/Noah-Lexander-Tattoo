@@ -2,54 +2,88 @@
   const STORAGE_KEY = 'nl_theme_targets_v1';
   const STYLE_ID = 'nl-studio-overrides';
   const HOST_ID = 'nl-studio-host';
+  const FAB_ID = 'nl-edit-fab';
+  const DRAWER_ID = 'nl-edit-drawer';
+  const BANNER_ID = 'nl-picker-banner';
   const REMOTE_ROW_ID = 'default';
 
   const SECTIONS = [
     {
       id: 'principal',
-      label: 'Página principal (escaparate)',
+      label: 'Página principal',
       items: [
         { label: 'Barra superior · Botones', selector: '.pub-bar .btn' },
-        { label: 'Tag superior (PORTFOLIO & TIENDA)', selector: '#publicView .screens .tag' },
-        { label: 'Título principal (GALERÍA DE PIEZAS)', selector: '#publicView .screens h2, #s-catalog-pub h2' },
-        { label: 'Subtítulo / descripción', selector: '#publicView .screens .mu, #s-catalog-pub .mu' },
+        { label: 'Tag superior', selector: '#publicView .screens .tag' },
+        { label: 'Título principal', selector: '#publicView .screens h2, #s-catalog-pub h2' },
+        { label: 'Subtítulo / explorar', selector: '#publicView .screens .mu, #s-catalog-pub .mu' },
         { label: 'Botón ENCARGO A MEDIDA', selector: '#s-catalog-pub .cat-head-btn, [data-open-inquiry]' },
         { label: 'Tarjetas · Títulos', selector: '.cat-card h3' },
+        { label: 'Tarjetas · Textos / tamaño (6cm)', selector: '.cat-card p, .cat-card .mu, .cat-meta' },
         { label: 'Tarjetas · Botones', selector: '.cat-card .btn' }
       ]
     },
     {
       id: 'inicio',
-      label: 'Inicio (dentro de la app)',
+      label: 'Inicio',
       items: [
-        { label: 'Encabezados de Inicio', selector: '#s-home h1, #s-home h2, #s-home h3' },
-        { label: 'Textos secundarios de Inicio', selector: '#s-home .mu' },
-        { label: 'Botones de Inicio', selector: '#s-home .btn' }
+        { label: 'Títulos', selector: '#s-home h1, #s-home h2, #s-home h3' },
+        { label: 'Textos', selector: '#s-home .mu, #s-home p' },
+        { label: 'Botones', selector: '#s-home .btn' }
       ]
     },
     {
       id: 'catalogo',
-      label: 'Catálogo (dentro de la app)',
+      label: 'Catálogo',
       items: [
         { label: 'Títulos de sección', selector: '#s-catalog h2, #s-catalog h3' },
-        { label: 'Filtros / categorías', selector: '[data-ccat]' },
-        { label: 'Botones de piezas', selector: '#s-catalog .btn' }
+        { label: 'Explorar / subtítulos', selector: '#s-catalog .mu, #s-catalog p' },
+        { label: 'Filtros / categorías', selector: '[data-ccat], #s-catalog .tabs button' },
+        { label: 'Piezas · Títulos', selector: '#s-catalog .cat-card h3' },
+        { label: 'Piezas · Tamaño / specs (6cm)', selector: '#s-catalog .cat-card p, #s-catalog .cat-card .mu, #s-catalog .cat-meta' },
+        { label: 'Piezas · Botones', selector: '#s-catalog .cat-card .btn' }
+      ]
+    },
+    {
+      id: 'rango',
+      label: 'Rango',
+      items: [
+        { label: 'Títulos / rango actual', selector: '#s-rank h1, #s-rank h2, #s-rank h3, #s-rank .big' },
+        { label: 'Tags de rango', selector: '#s-rank .tag' },
+        { label: 'Textos / descripciones', selector: '#s-rank .mu, #s-rank p' },
+        { label: 'Botones', selector: '#s-rank .btn' }
+      ]
+    },
+    {
+      id: 'perfil',
+      label: 'Perfil',
+      items: [
+        { label: 'Títulos / nombre', selector: '#s-profile h1, #s-profile h2, #s-profile h3' },
+        { label: 'Etiquetas / campos', selector: '#s-profile label, #s-profile .mu' },
+        { label: 'Botones', selector: '#s-profile .btn' }
+      ]
+    },
+    {
+      id: 'admin',
+      label: 'Admin',
+      items: [
+        { label: 'Pestañas superiores', selector: '#s-admin .tabs button' },
+        { label: 'Títulos / tags de panel', selector: '#s-admin h2, #s-admin h3, #s-admin .tag' },
+        { label: 'Textos / filas', selector: '#s-admin .mu, #s-admin .adm-row' },
+        { label: 'Botones de admin', selector: '#s-admin .btn' }
       ]
     },
     {
       id: 'acceso',
-      label: 'Acceso / Login',
+      label: 'Acceso',
       items: [
-        { label: 'Título de acceso', selector: '#auth h1' },
-        { label: 'Botón principal de acceso', selector: '#auth .btn' }
+        { label: 'Título', selector: '#auth h1' },
+        { label: 'Botones', selector: '#auth .btn' }
       ]
     },
     {
       id: 'menu',
-      label: 'Menú y navegación',
-      items: [
-        { label: 'Botones del menú', selector: '.sidebar nav button, nav button' }
-      ]
+      label: 'Menú',
+      items: [{ label: 'Botones del menú', selector: '.sidebar nav button, nav button' }]
     },
     {
       id: 'general',
@@ -62,21 +96,38 @@
   ];
 
   const FONTS = [
+    { label: 'Actual', value: '' },
     { label: 'Rajdhani', value: "'Rajdhani', system-ui, sans-serif" },
     { label: 'Orbitron', value: "'Orbitron', system-ui, sans-serif" },
     { label: 'Sistema', value: 'system-ui, -apple-system, sans-serif' }
   ];
 
   let isStudioActive = false;
+  let editTouchMode = false;
+  let hoveredEl = null;
+  let pickedEl = null;
+  let applyToGroup = false;
   let showAdvancedSelector = false;
   let activeSectionId = SECTIONS[0].id;
   let activeSelector = SECTIONS[0].items[0].selector;
+  let lastSyncStatus = 'Sin comprobar';
   let isRenderingHost = false;
+
+  const isAdminNow = () => Boolean(window.S && window.S.isAdmin);
 
   const escLocal = v =>
     typeof window.esc === 'function'
       ? window.esc(v)
-      : String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      : String(v ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+  const notify = msg => {
+    if (typeof window.toast === 'function') window.toast(msg);
+    else console.log('[theme-studio]', msg);
+  };
 
   function loadMap() {
     try {
@@ -92,53 +143,25 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
   }
 
-  async function syncSaveRemote(map) {
-    if (!window.sb) return;
-    try {
-      const { error } = await window.sb
-        .from('site_theme_studio')
-        .upsert({ id: REMOTE_ROW_ID, targets: map, updated_at: new Date().toISOString() }, { onConflict: 'id' });
-      if (error) console.warn('theme-studio syncSaveRemote:', error.message);
-    } catch (e) {
-      console.warn('theme-studio syncSaveRemote exception:', e);
-    }
-  }
-
-  async function syncLoadRemote() {
-    if (!window.sb) return;
-    try {
-      const { data, error } = await window.sb
-        .from('site_theme_studio')
-        .select('targets')
-        .eq('id', REMOTE_ROW_ID)
-        .maybeSingle();
-      if (error || !data || !data.targets || typeof data.targets !== 'object') return;
-      saveMapLocal(data.targets);
-      applyThemeStudio();
-      const host = document.getElementById(HOST_ID);
-      if (isStudioActive && host) renderStudioPanel(host, activeSelector);
-    } catch (e) {
-      console.warn('theme-studio syncLoadRemote exception:', e);
-    }
-  }
-
-  function rgbToHex(rgb) {
-    const m = String(rgb || '').match(/\d+/g);
-    if (!m || m.length < 3) return '#a855f7';
-    return '#' + m.slice(0, 3).map(n => Number(n).toString(16).padStart(2, '0')).join('');
+  function getSupabaseClient() {
+    return window.sb || (typeof sb !== 'undefined' ? sb : null);
   }
 
   function buildCssFromMap(map) {
     return Object.entries(map)
       .filter(([sel, cfg]) => sel && cfg)
       .map(([sel, cfg]) => {
-        const decls = [];
-        if (cfg.fontFamily) decls.push(`font-family:${cfg.fontFamily} !important`);
-        if (cfg.fontSize) decls.push(`font-size:${Number(cfg.fontSize)}px !important`);
-        if (cfg.color) decls.push(`color:${cfg.color} !important`);
-        if (cfg.bg) decls.push(`background:${cfg.bg} !important`);
-        if (cfg.whiteSpace) decls.push(`white-space:${cfg.whiteSpace} !important`);
-        return decls.length ? `${sel}{${decls.join(';')}}` : '';
+        const d = [];
+        if (cfg.fontFamily) d.push(`font-family:${cfg.fontFamily} !important`);
+        if (cfg.fontSize) d.push(`font-size:${Number(cfg.fontSize)}px !important`);
+        if (cfg.fontWeight) d.push(`font-weight:${cfg.fontWeight} !important`);
+        if (cfg.color) d.push(`color:${cfg.color} !important`);
+        if (cfg.bg) d.push(`background:${cfg.bg} !important`);
+        if (cfg.radius) d.push(`border-radius:${cfg.radius} !important`);
+        if (cfg.padding) d.push(`padding:${cfg.padding} !important`);
+        if (cfg.align) d.push(`text-align:${cfg.align} !important`);
+        if (cfg.whiteSpace) d.push(`white-space:${cfg.whiteSpace} !important`);
+        return d.length ? `${sel}{${d.join(';')}}` : '';
       })
       .filter(Boolean)
       .join('\n');
@@ -155,107 +178,379 @@
     el.textContent = buildCssFromMap(map);
   }
 
-  function findLabelForSelector(selector) {
-    for (const sec of SECTIONS) {
-      const hit = sec.items.find(i => i.selector === selector);
-      if (hit) return `${sec.label.split(' (')[0]} · ${hit.label}`;
+  async function syncSaveRemote(map) {
+    const client = getSupabaseClient();
+    if (!client) {
+      lastSyncStatus = 'Solo local';
+      notify('Guardado en este dispositivo (sin Supabase)');
+      return;
     }
-    return selector;
+    const { error } = await client
+      .from('site_theme_studio')
+      .upsert({ id: REMOTE_ROW_ID, targets: map, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+
+    if (error) {
+      lastSyncStatus = `Error: ${error.message}`;
+      notify(`No sincronizó: ${error.message}`);
+      return;
+    }
+    lastSyncStatus = `OK · ${new Date().toLocaleTimeString()}`;
+    notify('Guardado y sincronizado');
+  }
+
+  async function syncLoadRemote(showToast = false) {
+    const client = getSupabaseClient();
+    if (!client) {
+      lastSyncStatus = 'Sin Supabase';
+      if (showToast) notify('No hay conexión con Supabase');
+      return;
+    }
+    const { data, error } = await client
+      .from('site_theme_studio')
+      .select('targets, updated_at')
+      .eq('id', REMOTE_ROW_ID)
+      .maybeSingle();
+
+    if (error) {
+      lastSyncStatus = `Error: ${error.message}`;
+      if (showToast) notify(`Error nube: ${error.message}`);
+      return;
+    }
+    if (!data || !data.targets || typeof data.targets !== 'object') {
+      lastSyncStatus = 'Nube vacía';
+      if (showToast) notify('No hay estilos guardados en la nube');
+      return;
+    }
+    saveMapLocal(data.targets);
+    applyThemeStudio();
+    lastSyncStatus = `OK · ${data.updated_at ? new Date(data.updated_at).toLocaleTimeString() : 'nube'}`;
+    if (isStudioActive) renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
+    if (showToast) notify('Estilos traídos de la nube');
+  }
+
+  function cssEscapeIdent(s) {
+    return String(s).replace(/([^\w-])/g, '\\$1');
+  }
+
+  function buildSelectorForElement(el, groupMode = false) {
+    if (!el || el.nodeType !== 1) return '';
+    if (!groupMode && el.id) return `#${cssEscapeIdent(el.id)}`;
+    const cls = Array.from(el.classList || []).filter(c => !c.startsWith('nl-'));
+    if (groupMode && cls.length) {
+      const parentCard = el.closest('.cat-card, .panel');
+      return parentCard ? `.${cssEscapeIdent(parentCard.classList[0])} .${cssEscapeIdent(cls[0])}` : `.${cls.slice(0, 2).map(cssEscapeIdent).join('.')}`;
+    }
+    const parts = [];
+    let cur = el;
+    let depth = 0;
+    while (cur && cur.nodeType === 1 && depth < 4) {
+      let p = cur.tagName.toLowerCase();
+      const c = Array.from(cur.classList || []).filter(x => !x.startsWith('nl-')).slice(0, 2);
+      if (c.length) p += '.' + c.map(cssEscapeIdent).join('.');
+      const par = cur.parentElement;
+      if (par) {
+        const sibs = Array.from(par.children).filter(x => x.tagName === cur.tagName);
+        if (sibs.length > 1) p += `:nth-of-type(${sibs.indexOf(cur) + 1})`;
+      }
+      parts.unshift(p);
+      if (cur.id) break;
+      cur = par;
+      depth++;
+    }
+    return parts.join(' > ');
+  }
+
+  function rgbToHex(rgb) {
+    const m = String(rgb || '').match(/\d+/g);
+    if (!m || m.length < 3) return '#e9e5ff';
+    return '#' + m.slice(0, 3).map(n => Number(n).toString(16).padStart(2, '0')).join('');
   }
 
   function getComputedDefaults(selector) {
     const el = document.querySelector(selector);
-    if (!el) return { fontSize: 16, color: '#e9e5ff', bg: '', whiteSpace: 'normal', fontFamily: '' };
+    if (!el) {
+      return { fontSize: 16, fontWeight: '', color: '#e9e5ff', bg: '', radius: '', padding: '', align: '', whiteSpace: 'normal', fontFamily: '' };
+    }
     const cs = getComputedStyle(el);
     return {
       fontSize: Math.round(parseFloat(cs.fontSize) || 16),
+      fontWeight: '',
       color: rgbToHex(cs.color),
       bg: '',
+      radius: '',
+      padding: '',
+      align: '',
       whiteSpace: cs.whiteSpace === 'nowrap' ? 'nowrap' : 'normal',
       fontFamily: ''
     };
+  }
+
+  function ensureFab() {
+    let fab = document.getElementById(FAB_ID);
+    if (!isAdminNow()) {
+      if (fab) fab.style.display = 'none';
+      return;
+    }
+    if (!fab) {
+      fab = document.createElement('button');
+      fab.id = FAB_ID;
+      fab.type = 'button';
+      fab.style.cssText =
+        'position:fixed;right:14px;bottom:14px;z-index:99995;padding:10px 14px;border-radius:999px;' +
+        'border:1px solid #a855f7;background:#1b1333;color:#fff;font-weight:700;cursor:pointer;';
+      document.body.appendChild(fab);
+    }
+    fab.style.display = '';
+    fab.textContent = editTouchMode ? 'SALIR DE EDICIÓN' : 'EDITAR ESTÉTICA';
+    fab.style.background = editTouchMode ? '#7e22ce' : '#1b1333';
+  }
+
+  function setTouchEditMode(active) {
+    editTouchMode = active;
+    let banner = document.getElementById(BANNER_ID);
+    if (active) {
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = BANNER_ID;
+        banner.style.cssText =
+          'position:fixed;left:12px;right:12px;top:12px;z-index:99999;background:#1b1333;color:#fff;' +
+          'border:1px solid #a855f7;padding:10px 12px;border-radius:12px;display:flex;gap:8px;' +
+          'align-items:center;justify-content:space-between;font-family:system-ui,sans-serif;';
+        banner.innerHTML = '<span>Toca cualquier botón, título o texto</span><button type="button" class="btn sm bad" id="nlBannerExit">SALIR</button>';
+        document.body.appendChild(banner);
+      }
+      banner.style.display = 'flex';
+    } else {
+      if (hoveredEl) {
+        hoveredEl.style.outline = '';
+        hoveredEl = null;
+      }
+      if (pickedEl) {
+        pickedEl.style.outline = '';
+        pickedEl = null;
+      }
+      if (banner) banner.style.display = 'none';
+      const drw = document.getElementById(DRAWER_ID);
+      if (drw) drw.style.display = 'none';
+    }
+    ensureFab();
+  }
+
+  function openDrawerForElement(el) {
+    if (pickedEl && pickedEl !== el) pickedEl.style.outline = '';
+    pickedEl = el;
+    pickedEl.style.outline = '2px solid #22e6ff';
+    activeSelector = buildSelectorForElement(el, applyToGroup);
+
+    const map = loadMap();
+    const cur = { ...getComputedDefaults(activeSelector), ...(map[activeSelector] || {}) };
+    const txtPreview = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 45);
+
+    let drawer = document.getElementById(DRAWER_ID);
+    if (!drawer) {
+      drawer = document.createElement('div');
+      drawer.id = DRAWER_ID;
+      drawer.style.cssText =
+        'position:fixed;left:10px;right:10px;bottom:64px;z-index:99998;max-height:70vh;overflow:auto;' +
+        'background:#140f26;color:#f3efff;border:1px solid #a855f7;border-radius:14px;padding:14px;' +
+        'box-shadow:0 12px 32px rgba(0,0,0,.65);font-family:system-ui,sans-serif;';
+      document.body.appendChild(drawer);
+    }
+
+    drawer.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <div>
+          <div style="font-size:11px;color:#c084fc;font-weight:700;">EDITANDO ELEMENTO</div>
+          <div style="font-size:13px;opacity:.9;">${escLocal(txtPreview || el.tagName.toLowerCase())}</div>
+        </div>
+        <button type="button" class="btn sm bad" id="nlDrwClose">CERRAR</button>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:10px;">
+        <input type="checkbox" id="nlDrwGroup" ${applyToGroup ? 'checked' : ''}>
+        Aplicar a todos los iguales (ej. todos los 6cm o botones)
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <label style="font-size:12px;">Fuente
+          <select id="nlDrwFont">
+            ${FONTS.map(f => `<option value="${escLocal(f.value)}" ${cur.fontFamily === f.value ? 'selected' : ''}>${f.label}</option>`).join('')}
+          </select>
+        </label>
+        <label style="font-size:12px;">Tamaño (px)
+          <input id="nlDrwSize" type="number" min="9" max="72" value="${Number(cur.fontSize || 16)}">
+        </label>
+        <label style="font-size:12px;">Grosor
+          <select id="nlDrwWeight">
+            <option value="" ${!cur.fontWeight ? 'selected' : ''}>Normal</option>
+            <option value="600" ${cur.fontWeight === '600' ? 'selected' : ''}>Semi</option>
+            <option value="700" ${cur.fontWeight === '700' ? 'selected' : ''}>Bold</option>
+          </select>
+        </label>
+        <label style="font-size:12px;">Color texto
+          <input id="nlDrwColor" type="color" value="${cur.color || '#e9e5ff'}">
+        </label>
+        <label style="font-size:12px;">Fondo
+          <input id="nlDrwBg" placeholder="ej. #2a184b" value="${escLocal(cur.bg || '')}">
+        </label>
+        <label style="font-size:12px;">Bordes
+          <input id="nlDrwRadius" placeholder="ej. 12px" value="${escLocal(cur.radius || '')}">
+        </label>
+        <label style="font-size:12px;">Padding
+          <input id="nlDrwPadding" placeholder="ej. 8px 14px" value="${escLocal(cur.padding || '')}">
+        </label>
+        <label style="font-size:12px;">Alineación
+          <select id="nlDrwAlign">
+            <option value="" ${!cur.align ? 'selected' : ''}>Actual</option>
+            <option value="left" ${cur.align === 'left' ? 'selected' : ''}>Izquierda</option>
+            <option value="center" ${cur.align === 'center' ? 'selected' : ''}>Centro</option>
+            <option value="right" ${cur.align === 'right' ? 'selected' : ''}>Derecha</option>
+          </select>
+        </label>
+        <label style="font-size:12px;grid-column:1/-1;">Líneas
+          <select id="nlDrwWrap">
+            <option value="normal" ${cur.whiteSpace !== 'nowrap' ? 'selected' : ''}>Varias líneas</option>
+            <option value="nowrap" ${cur.whiteSpace === 'nowrap' ? 'selected' : ''}>1 sola línea</option>
+          </select>
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+        <button type="button" class="btn sm ok" id="nlDrwSave">GUARDAR Y SINCRONIZAR</button>
+        <button type="button" class="btn sm bad" id="nlDrwReset">QUITAR ESTILO</button>
+      </div>
+    `;
+    drawer.style.display = 'block';
+  }
+
+  async function saveDrawerStyle() {
+    if (!activeSelector) return;
+    const map = loadMap();
+    map[activeSelector] = {
+      fontFamily: document.getElementById('nlDrwFont')?.value || '',
+      fontSize: Number(document.getElementById('nlDrwSize')?.value || 16),
+      fontWeight: document.getElementById('nlDrwWeight')?.value || '',
+      color: document.getElementById('nlDrwColor')?.value || '',
+      bg: (document.getElementById('nlDrwBg')?.value || '').trim(),
+      radius: (document.getElementById('nlDrwRadius')?.value || '').trim(),
+      padding: (document.getElementById('nlDrwPadding')?.value || '').trim(),
+      align: document.getElementById('nlDrwAlign')?.value || '',
+      whiteSpace: document.getElementById('nlDrwWrap')?.value || 'normal'
+    };
+    saveMapLocal(map);
+    applyThemeStudio();
+    await syncSaveRemote(map);
+    if (isStudioActive) renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
   }
 
   function renderStudioPanel(container, selOverride = '') {
     if (!container) return;
     const map = loadMap();
     const section = SECTIONS.find(s => s.id === activeSectionId) || SECTIONS[0];
-    activeSelector = selOverride || activeSelector || section.items[0].selector;
+    const inSection = section.items.some(i => i.selector === selOverride);
+    activeSelector = selOverride || (inSection ? selOverride : activeSelector) || section.items[0].selector;
     const cur = { ...getComputedDefaults(activeSelector), ...(map[activeSelector] || {}) };
 
     const savedListHtml = Object.keys(map).length
-      ? Object.entries(map).map(([sel, cfg]) => `
+      ? Object.entries(map)
+          .map(
+            ([sel, cfg]) => `
           <div class="adm-row">
             <div>
-              <strong>${escLocal(findLabelForSelector(sel))}</strong>
-              <div class="mu">${cfg.fontSize ? `${cfg.fontSize}px` : 'auto'} · ${cfg.whiteSpace === 'nowrap' ? '1 línea' : 'normal'}</div>
+              <strong>${escLocal(sel)}</strong>
+              <div class="mu">${cfg.fontSize ? `${cfg.fontSize}px` : 'auto'} · ${cfg.align || 'auto'} · ${cfg.whiteSpace === 'nowrap' ? '1 línea' : 'normal'}</div>
             </div>
             <div class="adm-acts">
               <button type="button" class="btn sm" data-studio-pick="${escLocal(sel)}">EDITAR</button>
               <button type="button" class="btn sm bad" data-studio-del="${escLocal(sel)}">QUITAR</button>
             </div>
           </div>
-        `).join('')
-      : `<p class="mu">Aún no hay cambios guardados.</p>`;
+        `
+          )
+          .join('')
+      : `<p class="mu">Sin cambios guardados.</p>`;
 
     isRenderingHost = true;
     container.innerHTML = `
       <div class="panel" style="margin-bottom:12px;">
-        <div class="tag">ESTUDIO POR SECCIÓN</div>
+        <div class="tag">ESTUDIO · NUBE: ${escLocal(lastSyncStatus)}</div>
+        <div class="adm-acts" style="margin-bottom:10px;flex-wrap:wrap;">
+          <button type="button" class="btn sm ok" id="stStartTouchEdit">EDITAR TOCANDO</button>
+          <button type="button" class="btn sm" id="stSyncPull">TRAER DE NUBE</button>
+          <button type="button" class="btn sm" id="stExportJson">COPIAR JSON</button>
+          <button type="button" class="btn sm" id="stImportJson">PEGAR JSON</button>
+        </div>
         <form id="studioElementForm">
           <label>Sección
             <select id="stSection">
               ${SECTIONS.map(s => `<option value="${s.id}" ${s.id === section.id ? 'selected' : ''}>${escLocal(s.label)}</option>`).join('')}
             </select>
           </label>
-          <label>Elemento de esa sección
+          <label>Elemento rápido
             <select id="stItem">
               ${section.items.map(it => `<option value="${escLocal(it.selector)}" ${it.selector === activeSelector ? 'selected' : ''}>${escLocal(it.label)}</option>`).join('')}
             </select>
           </label>
-          ${showAdvancedSelector ? `
-            <label>Selector CSS (avanzado)
-              <input id="stSelector" value="${escLocal(activeSelector)}">
-            </label>
-          ` : `<input id="stSelector" type="hidden" value="${escLocal(activeSelector)}">`}
+          <label>Selector CSS
+            <input id="stSelector" value="${escLocal(activeSelector)}" ${showAdvancedSelector ? '' : 'readonly'}>
+          </label>
           <label>Tipografía
             <select id="stFont">
-              <option value="" ${!cur.fontFamily ? 'selected' : ''}>Mantener actual</option>
               ${FONTS.map(f => `<option value="${escLocal(f.value)}" ${cur.fontFamily === f.value ? 'selected' : ''}>${f.label}</option>`).join('')}
             </select>
           </label>
-          <label>Tamaño de fuente (px)
-            <input id="stSize" type="number" min="9" max="64" value="${Number(cur.fontSize || 16)}">
+          <label>Tamaño (px)
+            <input id="stSize" type="number" min="9" max="72" value="${Number(cur.fontSize || 16)}">
           </label>
-          <label>Color de texto
+          <label>Grosor
+            <select id="stWeight">
+              <option value="" ${!cur.fontWeight ? 'selected' : ''}>Normal</option>
+              <option value="600" ${cur.fontWeight === '600' ? 'selected' : ''}>Semi</option>
+              <option value="700" ${cur.fontWeight === '700' ? 'selected' : ''}>Bold</option>
+            </select>
+          </label>
+          <label>Color texto
             <input id="stColor" type="color" value="${cur.color || '#e9e5ff'}">
           </label>
-          <label>Fondo (opcional)
+          <label>Fondo
             <input id="stBg" placeholder="Vacío = sin tocar" value="${escLocal(cur.bg || '')}">
           </label>
-          <label>Ajuste de línea
+          <label>Bordes (radius)
+            <input id="stRadius" placeholder="ej. 12px" value="${escLocal(cur.radius || '')}">
+          </label>
+          <label>Padding
+            <input id="stPadding" placeholder="ej. 8px 14px" value="${escLocal(cur.padding || '')}">
+          </label>
+          <label>Alineación
+            <select id="stAlign">
+              <option value="" ${!cur.align ? 'selected' : ''}>Actual</option>
+              <option value="left" ${cur.align === 'left' ? 'selected' : ''}>Izquierda</option>
+              <option value="center" ${cur.align === 'center' ? 'selected' : ''}>Centro</option>
+              <option value="right" ${cur.align === 'right' ? 'selected' : ''}>Derecha</option>
+            </select>
+          </label>
+          <label>Líneas
             <select id="stWrap">
-              <option value="normal" ${cur.whiteSpace !== 'nowrap' ? 'selected' : ''}>Normal (varias líneas)</option>
+              <option value="normal" ${cur.whiteSpace !== 'nowrap' ? 'selected' : ''}>Varias líneas</option>
               <option value="nowrap" ${cur.whiteSpace === 'nowrap' ? 'selected' : ''}>Una sola línea</option>
             </select>
           </label>
           <div class="adm-acts" style="margin-top:12px;flex-wrap:wrap;">
             <button type="submit" class="btn sm ok">GUARDAR Y SINCRONIZAR</button>
-            <button type="button" class="btn sm" id="stSyncPull">TRAER DE NUBE</button>
-            <button type="button" class="btn sm" id="stToggleAdv">${showAdvancedSelector ? 'OCULTAR CSS' : 'MODO CSS'}</button>
+            <button type="button" class="btn sm" id="stToggleAdv">${showAdvancedSelector ? 'BLOQUEAR CSS' : 'EDITAR CSS'}</button>
             <button type="button" class="btn sm bad" id="stClearAll">BORRAR TODO</button>
           </div>
         </form>
       </div>
       <div class="panel">
-        <div class="tag">CAMBIOS GUARDADOS</div>
+        <div class="tag">GUARDADOS</div>
         ${savedListHtml}
       </div>
     `;
-    setTimeout(() => { isRenderingHost = false; }, 0);
+    setTimeout(() => {
+      isRenderingHost = false;
+    }, 0);
   }
 
   function syncAdminUi() {
+    ensureFab();
     const host = document.getElementById('s-admin');
     if (!host) return;
     const tabs = host.querySelector('.tabs');
@@ -270,7 +565,7 @@
       tabs.appendChild(studioBtn);
     }
 
-    const activeKey = isStudioActive ? 'studio' : (window.S?.adminTab || 'access');
+    const activeKey = isStudioActive ? 'studio' : window.S?.adminTab || 'access';
     tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.atab === activeKey));
 
     let panel = document.getElementById(HOST_ID);
@@ -293,69 +588,155 @@
     }
   }
 
-  document.addEventListener('click', async e => {
-    const tabBtn = e.target.closest('#s-admin .tabs button[data-atab]');
-    if (tabBtn) {
-      const key = tabBtn.dataset.atab;
-      if (key === 'studio') {
+  document.addEventListener(
+    'mouseover',
+    e => {
+      if (!editTouchMode) return;
+      const target = e.target.closest('button, a, h1, h2, h3, p, span, label, .tag, .mu, .cat-card, .panel') || e.target;
+      if (!target || target.closest(`#${DRAWER_ID}, #${FAB_ID}, #${BANNER_ID}`)) return;
+      if (hoveredEl && hoveredEl !== target && hoveredEl !== pickedEl) hoveredEl.style.outline = '';
+      hoveredEl = target;
+      if (hoveredEl !== pickedEl) hoveredEl.style.outline = '2px dashed #c084fc';
+    },
+    true
+  );
+
+  document.addEventListener(
+    'click',
+    async e => {
+      const fab = e.target.closest(`#${FAB_ID}`);
+      if (fab) {
         e.preventDefault();
         e.stopPropagation();
-        isStudioActive = true;
-        if (window.S) window.S.adminTab = 'studio';
-        syncAdminUi();
+        setTouchEditMode(!editTouchMode);
+        return;
+      }
+
+      if (e.target.closest('#nlBannerExit') || e.target.closest('#nlDrwClose')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setTouchEditMode(false);
+        return;
+      }
+
+      if (e.target.closest('#nlDrwSave')) {
+        e.preventDefault();
+        e.stopPropagation();
+        await saveDrawerStyle();
+        return;
+      }
+
+      if (e.target.closest('#nlDrwReset') && activeSelector) {
+        e.preventDefault();
+        e.stopPropagation();
+        const map = loadMap();
+        delete map[activeSelector];
+        saveMapLocal(map);
+        applyThemeStudio();
+        await syncSaveRemote(map);
+        if (isStudioActive) renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
+        return;
+      }
+
+      if (editTouchMode && isAdminNow()) {
+        if (e.target.closest(`#${DRAWER_ID}, #${FAB_ID}, #${BANNER_ID}`)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const target = e.target.closest('button, a, h1, h2, h3, p, span, label, .tag, .mu, .cat-card, .panel') || e.target;
+        openDrawerForElement(target);
+        return;
+      }
+
+      const tabBtn = e.target.closest('#s-admin .tabs button[data-atab]');
+      if (tabBtn) {
+        const key = tabBtn.dataset.atab;
+        if (key === 'studio') {
+          e.preventDefault();
+          e.stopPropagation();
+          isStudioActive = true;
+          if (window.S) window.S.adminTab = 'studio';
+          syncAdminUi();
+          renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
+          return;
+        }
+        isStudioActive = false;
+        setTimeout(syncAdminUi, 40);
+        return;
+      }
+
+      if (e.target.closest('#stStartTouchEdit')) {
+        setTouchEditMode(true);
+        return;
+      }
+
+      if (e.target.closest('#stSyncPull')) {
+        await syncLoadRemote(true);
+        return;
+      }
+
+      if (e.target.closest('#stExportJson')) {
+        const text = JSON.stringify(loadMap(), null, 2);
+        navigator.clipboard?.writeText(text).then(() => notify('JSON copiado')).catch(() => prompt('Copia el JSON:', text));
+        return;
+      }
+
+      if (e.target.closest('#stImportJson')) {
+        const raw = prompt('Pega aquí el JSON de estilos:');
+        if (!raw) return;
+        try {
+          const parsed = JSON.parse(raw);
+          saveMapLocal(parsed);
+          applyThemeStudio();
+          await syncSaveRemote(parsed);
+          renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
+        } catch {
+          notify('JSON no válido');
+        }
+        return;
+      }
+
+      if (e.target.closest('#stToggleAdv')) {
+        showAdvancedSelector = !showAdvancedSelector;
         renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
         return;
       }
-      isStudioActive = false;
-      setTimeout(syncAdminUi, 40);
-      return;
-    }
 
-    if (e.target.closest('#stToggleAdv')) {
-      showAdvancedSelector = !showAdvancedSelector;
-      renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
-      return;
-    }
+      const pick = e.target.closest('[data-studio-pick]');
+      if (pick) {
+        activeSelector = pick.getAttribute('data-studio-pick') || activeSelector;
+        renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
+        return;
+      }
 
-    if (e.target.closest('#stSyncPull')) {
-      await syncLoadRemote();
-      if (typeof window.toast === 'function') window.toast('Sincronizado desde la nube');
-      return;
-    }
+      const del = e.target.closest('[data-studio-del]');
+      if (del) {
+        const sel = del.getAttribute('data-studio-del');
+        const map = loadMap();
+        delete map[sel];
+        saveMapLocal(map);
+        applyThemeStudio();
+        await syncSaveRemote(map);
+        renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
+        return;
+      }
 
-    const pick = e.target.closest('[data-studio-pick]');
-    if (pick) {
-      activeSelector = pick.getAttribute('data-studio-pick') || activeSelector;
-      const foundSec = SECTIONS.find(s => s.items.some(i => i.selector === activeSelector));
-      if (foundSec) activeSectionId = foundSec.id;
-      renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
-      return;
-    }
-
-    const del = e.target.closest('[data-studio-del]');
-    if (del) {
-      const sel = del.getAttribute('data-studio-del');
-      const map = loadMap();
-      delete map[sel];
-      saveMapLocal(map);
-      applyThemeStudio();
-      await syncSaveRemote(map);
-      renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
-      if (typeof window.toast === 'function') window.toast('Cambio eliminado');
-      return;
-    }
-
-    if (e.target.closest('#stClearAll')) {
-      const empty = {};
-      saveMapLocal(empty);
-      applyThemeStudio();
-      await syncSaveRemote(empty);
-      renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
-      if (typeof window.toast === 'function') window.toast('Estilos borrados');
-    }
-  }, true);
+      if (e.target.closest('#stClearAll')) {
+        const empty = {};
+        saveMapLocal(empty);
+        applyThemeStudio();
+        await syncSaveRemote(empty);
+        renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
+      }
+    },
+    true
+  );
 
   document.addEventListener('change', e => {
+    if (e.target.id === 'nlDrwGroup' && pickedEl) {
+      applyToGroup = e.target.checked;
+      openDrawerForElement(pickedEl);
+      return;
+    }
     if (e.target.id === 'stSection') {
       activeSectionId = e.target.value;
       const sec = SECTIONS.find(s => s.id === activeSectionId) || SECTIONS[0];
@@ -378,15 +759,18 @@
     map[selector] = {
       fontFamily: document.getElementById('stFont')?.value || '',
       fontSize: Number(document.getElementById('stSize')?.value || 16),
+      fontWeight: document.getElementById('stWeight')?.value || '',
       color: document.getElementById('stColor')?.value || '',
       bg: (document.getElementById('stBg')?.value || '').trim(),
+      radius: (document.getElementById('stRadius')?.value || '').trim(),
+      padding: (document.getElementById('stPadding')?.value || '').trim(),
+      align: document.getElementById('stAlign')?.value || '',
       whiteSpace: document.getElementById('stWrap')?.value || 'normal'
     };
     saveMapLocal(map);
     applyThemeStudio();
     await syncSaveRemote(map);
     renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
-    if (typeof window.toast === 'function') window.toast('Guardado y sincronizado');
   });
 
   const bodyObserver = new MutationObserver(() => {
@@ -397,15 +781,10 @@
   async function start() {
     applyThemeStudio();
     syncAdminUi();
-    await syncLoadRemote();
-    if (document.body) {
-      bodyObserver.observe(document.body, { childList: true, subtree: true });
-    }
+    await syncLoadRemote(false);
+    if (document.body) bodyObserver.observe(document.body, { childList: true, subtree: true });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start);
-  } else {
-    start();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
 })();
