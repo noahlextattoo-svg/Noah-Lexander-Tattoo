@@ -104,6 +104,7 @@
 
   let isStudioActive = false;
   let editTouchMode = false;
+  let touchPaused = false;
   let hoveredEl = null;
   let pickedEl = null;
   let applyToGroup = false;
@@ -349,22 +350,35 @@
     fab.style.background = editTouchMode ? '#7e22ce' : '#1b1333';
   }
 
+  function renderBanner() {
+    let banner = document.getElementById(BANNER_ID);
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = BANNER_ID;
+      banner.style.cssText =
+        'position:fixed;left:12px;right:12px;top:12px;z-index:2147483646;background:#1b1333;color:#fff;' +
+        'border:1px solid #a855f7;padding:10px 12px;border-radius:12px;display:flex;gap:8px;' +
+        'align-items:center;justify-content:space-between;font-family:system-ui,sans-serif;';
+      document.body.appendChild(banner);
+    }
+    const msg = touchPaused
+      ? 'Navegación activa (entra a Inicio, Catálogo, Rangos o Perfil)'
+      : 'Modo tocar: toca un elemento para editarlo';
+    banner.innerHTML =
+      `<span>${msg}</span>` +
+      '<div style="display:flex;gap:6px;">' +
+      `<button type="button" class="btn sm" id="nlBannerPause">${touchPaused ? 'REANUDAR' : 'PAUSAR'}</button>` +
+      '<button type="button" class="btn sm bad" id="nlBannerExit">SALIR</button>' +
+      '</div>';
+    banner.style.display = 'flex';
+  }
+
   function setTouchEditMode(active) {
     editTouchMode = active;
-    let banner = document.getElementById(BANNER_ID);
+    if (!active) touchPaused = false;
+    const banner = document.getElementById(BANNER_ID);
     if (active) {
-      if (!banner) {
-        banner = document.createElement('div');
-        banner.id = BANNER_ID;
-        banner.style.cssText =
-          'position:fixed;left:12px;right:12px;top:12px;z-index:2147483646;background:#1b1333;color:#fff;' +
-          'border:1px solid #a855f7;padding:10px 12px;border-radius:12px;display:flex;gap:8px;' +
-          'align-items:center;justify-content:space-between;font-family:system-ui,sans-serif;';
-        banner.innerHTML =
-          '<span>Toca cualquier botón, título o texto</span><button type="button" class="btn sm bad" id="nlBannerExit">SALIR</button>';
-        document.body.appendChild(banner);
-      }
-      banner.style.display = 'flex';
+      renderBanner();
     } else {
       if (hoveredEl) {
         hoveredEl.style.outline = '';
@@ -659,8 +673,9 @@
   document.addEventListener(
     'mouseover',
     e => {
-      if (!editTouchMode) return;
+      if (!editTouchMode || touchPaused) return;
       if (e.target.closest(`#${DRAWER_ID}, #${FAB_ID}, #${BANNER_ID}`)) return;
+      if (e.target.closest('.sidebar, nav, .tabs, [data-nav], [data-screen], [data-atab]')) return;
       const target = e.target.closest('button, a, h1, h2, h3, p, span, label, .tag, .mu, .cat-card, .panel') || e.target;
       if (!target) return;
       if (hoveredEl && hoveredEl !== target && hoveredEl !== pickedEl) hoveredEl.style.outline = '';
@@ -680,6 +695,14 @@
         e.preventDefault();
         e.stopPropagation();
         setTouchEditMode(!editTouchMode);
+        return;
+      }
+
+      if (e.target.closest('#nlBannerPause')) {
+        e.preventDefault();
+        e.stopPropagation();
+        touchPaused = !touchPaused;
+        renderBanner();
         return;
       }
 
@@ -721,8 +744,9 @@
         return;
       }
 
-      if (editTouchMode && isAdminNow()) {
+      if (editTouchMode && !touchPaused && isAdminNow()) {
         if (e.target.closest(`#${DRAWER_ID}, #${FAB_ID}, #${BANNER_ID}`)) return;
+        if (e.target.closest('.sidebar, nav, .tabs, [data-nav], [data-screen], [data-atab]')) return;
         e.preventDefault();
         e.stopPropagation();
         const target = e.target.closest('button, a, h1, h2, h3, p, span, label, .tag, .mu, .cat-card, .panel') || e.target;
