@@ -74,6 +74,7 @@ function showPublicView(pending = false) {
   $('#app')?.classList.add('hide');
   $('#auth')?.classList.add('hide');
   $('#publicView')?.classList.remove('hide');
+  if (typeof applyThemeConfig === 'function') applyThemeConfig();
   if (pending) toast('Tu cuenta está pendiente de aprobación. Puedes explorar el catálogo.');
   if (typeof renderCatalog === 'function') renderCatalog();
 }
@@ -145,6 +146,16 @@ document.addEventListener('click', async e => {
       btn.style.borderColor = isSel ? 'var(--ac, #22e6ff)' : 'rgba(255,255,255,.16)';
       btn.style.background = isSel ? 'rgba(34,230,255,.14)' : 'rgba(255,255,255,.03)';
     });
+    return;
+  }
+
+  if (e.target.closest('#resetThemeBtn')) {
+    localStorage.removeItem('nl_theme_v1');
+    if (typeof applyThemeConfig === 'function' && typeof DEFAULT_THEME !== 'undefined') {
+      applyThemeConfig(DEFAULT_THEME);
+    }
+    if (typeof renderAdmin === 'function') renderAdmin();
+    toast('Estética restaurada');
     return;
   }
 
@@ -357,6 +368,24 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('submit', async e => {
+  if (e.target.id === 'themeForm') {
+    e.preventDefault();
+    const baseTheme = typeof getThemeConfig === 'function' ? getThemeConfig() : {};
+    const nextTheme = {
+      ...baseTheme,
+      tagSize: Number($('#thTagSize')?.value || 10),
+      headingSize: Number($('#thHeadingSize')?.value || 20),
+      bodySize: Number($('#thBodySize')?.value || 15),
+      muColor: $('#thMuColor')?.value || '#a59ec4',
+      accent: $('#thAccent')?.value || '#a855f7',
+      encargoWrap: $('#thEncargoWrap')?.value || 'normal'
+    };
+    localStorage.setItem('nl_theme_v1', JSON.stringify(nextTheme));
+    if (typeof applyThemeConfig === 'function') applyThemeConfig(nextTheme);
+    toast('Estética guardada');
+    return;
+  }
+
   if (e.target.id === 'inquiryForm') {
     e.preventDefault();
     const rawId = ($('#inqItemId')?.value || '').trim();
@@ -765,45 +794,45 @@ async function loadRemote(user) {
       return false;
     }
 
-const showMissions = typeof missionsEnabled === 'function'
-  ? missionsEnabled()
-  : (typeof ENABLE_MISSIONS === 'undefined' ? true : Boolean(ENABLE_MISSIONS));
+    const showMissions = typeof missionsEnabled === 'function'
+      ? missionsEnabled()
+      : (typeof ENABLE_MISSIONS === 'undefined' ? true : Boolean(ENABLE_MISSIONS));
 
-const [m, rq, lg] = await Promise.all([
-  showMissions
-    ? sb.from('missions').select('*').eq('active', true).order('id', { ascending: true })
-    : Promise.resolve({ data: [], error: null }),
-  showMissions
-    ? sb.from('mission_requests').select('*').order('id', { ascending: false })
-    : Promise.resolve({ data: [], error: null }),
-  sb.from('activity_log').select('*').order('created_at', { ascending: false }).limit(50)
-]);
+    const [m, rq, lg] = await Promise.all([
+      showMissions
+        ? sb.from('missions').select('*').eq('active', true).order('id', { ascending: true })
+        : Promise.resolve({ data: [], error: null }),
+      showMissions
+        ? sb.from('mission_requests').select('*').order('id', { ascending: false })
+        : Promise.resolve({ data: [], error: null }),
+      sb.from('activity_log').select('*').order('created_at', { ascending: false }).limit(50)
+    ]);
 
-if (showMissions && Array.isArray(m.data)) {
-  S.missions = m.data.map(row => ({
-    id: row.id,
-    name: row.title || row.name || 'Misión',
-    desc: row.description || row.desc || '',
-    cat: Number(row.category ?? row.cat ?? 0),
-    state: normFn(row.status || row.state || 'disponible'),
-    xp: Number(row.xp || 0),
-    sp: Number(row.sp ?? row.skill_points ?? 0),
-    noix: Number(row.noix || 0),
-    active: row.active !== false
-  }));
-} else {
-  S.missions = [];
-}
+    if (showMissions && Array.isArray(m.data)) {
+      S.missions = m.data.map(row => ({
+        id: row.id,
+        name: row.title || row.name || 'Misión',
+        desc: row.description || row.desc || '',
+        cat: Number(row.category ?? row.cat ?? 0),
+        state: normFn(row.status || row.state || 'disponible'),
+        xp: Number(row.xp || 0),
+        sp: Number(row.sp ?? row.skill_points ?? 0),
+        noix: Number(row.noix || 0),
+        active: row.active !== false
+      }));
+    } else {
+      S.missions = [];
+    }
 
-if (showMissions && Array.isArray(rq.data)) {
-  S.pendingRequests = rq.data.filter(r => normFn(r.status) === 'pending');
-} else {
-  S.pendingRequests = [];
-}
+    if (showMissions && Array.isArray(rq.data)) {
+      S.pendingRequests = rq.data.filter(r => normFn(r.status) === 'pending');
+    } else {
+      S.pendingRequests = [];
+    }
 
-if (Array.isArray(lg.data)) {
-  S.log = lg.data;
-}
+    if (Array.isArray(lg.data)) {
+      S.log = lg.data;
+    }
     return true;
   } catch (err) {
     console.error('loadRemote error:', err);
@@ -812,6 +841,7 @@ if (Array.isArray(lg.data)) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  if (typeof applyThemeConfig === 'function') applyThemeConfig();
   await loadCatalog();
   if (sb) {
     const { data: { session } } = await sb.auth.getSession();
