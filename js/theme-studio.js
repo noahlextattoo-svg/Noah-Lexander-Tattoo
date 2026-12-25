@@ -1,5 +1,6 @@
 (function () {
   const STORAGE_KEY = 'nl_theme_targets_v1';
+  const FAB_POS_KEY = 'nl_fab_pos_v1';
   const STYLE_ID = 'nl-studio-overrides';
   const HOST_ID = 'nl-studio-host';
   const FAB_ID = 'nl-edit-fab';
@@ -116,6 +117,13 @@
   let adminObserver = null;
   let cachedSessionEmail = '';
 
+  let fabDragging = false;
+  let fabMoved = false;
+  let fabStartX = 0;
+  let fabStartY = 0;
+  let fabOrigLeft = null;
+  let fabOrigTop = null;
+
   function getSupabaseClient() {
     const candidates = [
       window.sb,
@@ -197,6 +205,30 @@
 
   function saveMapLocal(map) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+  }
+
+  function loadFabPos() {
+    try {
+      const p = JSON.parse(localStorage.getItem(FAB_POS_KEY) || 'null');
+      return p && typeof p.left === 'number' && typeof p.top === 'number' ? p : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveFabPos(left, top) {
+    localStorage.setItem(FAB_POS_KEY, JSON.stringify({ left, top }));
+  }
+
+  function clampFabPos(left, top, fab) {
+    const w = fab.offsetWidth || 50;
+    const h = fab.offsetHeight || 50;
+    const maxL = Math.max(8, window.innerWidth - w - 8);
+    const maxT = Math.max(8, window.innerHeight - h - 8);
+    return {
+      left: Math.min(Math.max(8, left), maxL),
+      top: Math.min(Math.max(8, top), maxT)
+    };
   }
 
   function buildCssFromMap(map) {
@@ -339,12 +371,7 @@
 
   function ensureFab() {
     let fab = document.getElementById(FAB_ID);
-    const adminScreen = document.getElementById('s-admin');
-    const inAdmin = Boolean(
-      adminScreen && (adminScreen.classList.contains('on') || adminScreen.offsetParent !== null)
-    );
-
-    if (!isAdminNow() || (inAdmin && !editTouchMode)) {
+    if (!isAdminNow()) {
       if (fab) fab.style.display = 'none';
       return;
     }
@@ -352,14 +379,64 @@
       fab = document.createElement('button');
       fab.id = FAB_ID;
       fab.type = 'button';
+      fab.setAttribute('aria-label', 'Editar estética');
       fab.style.cssText =
-        'position:fixed;right:14px;bottom:84px;z-index:2147483645;padding:10px 14px;border-radius:999px;' +
-        'border:1px solid #a855f7;background:#1b1333;color:#fff;font-weight:700;cursor:pointer;';
+        'position:fixed;z-index:2147483645;width:50px;height:50px;border-radius:999px;' +
+        'border:1px solid #c084fc;background:#1b1333;color:#fff;font-size:20px;line-height:1;' +
+        'display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;' +
+        'box-shadow:0 8px 24px rgba(0,0,0,.6);user-select:none;';
+
+      const saved = loadFabPos();
+      const initLeft = saved ? saved.left : window.innerWidth - 66;
+      const initTop = saved ? saved.top : window.innerHeight - 150;
+      const clamped = clampFabPos(initLeft, initTop, fab);
+      fab.style.left = `${clamped.left}px`;
+      fab.style.top = `${clamped.top}px`;
+
+      fab.addEventListener('pointerdown', e => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        const rect = fab.getBoundingClientRect();
+        fabDragging = true;
+        fabMoved = false;
+        fabStartX = e.clientX;
+        fabStartY = e.clientY;
+        fabOrigLeft = rect.left;
+        fabOrigTop = rect.top;
+        fab.style.cursor = 'grabbing';
+        fab.setPointerCapture?.(e.pointerId);
+      });
+
+      fab.addEventListener('pointermove', e => {
+        if (!fabDragging) return;
+        const dx = e.clientX - fabStartX;
+        const dy = e.clientY - fabStartY;
+        if (Math.hypot(dx, dy) > 8) fabMoved = true;
+        if (!fabMoved) return;
+        const pos = clampFabPos(fabOrigLeft + dx, fabOrigTop + dy, fab);
+        fab.style.left = `${pos.left}px`;
+        fab.style.top = `${pos.top}px`;
+      });
+
+      const endDrag = e => {
+        if (!fabDragging) return;
+        fabDragging = false;
+        fab.style.cursor = 'grab';
+        fab.releasePointerCapture?.(e.pointerId);
+        if (fabMoved) {
+          const rect = fab.getBoundingClientRect();
+          saveFabPos(rect.left, rect.top);
+        }
+      };
+
+      fab.addEventListener('pointerup', endDrag);
+      fab.addEventListener('pointercancel', endDrag);
+
       document.body.appendChild(fab);
     }
-    fab.style.bottom = inAdmin ? '14px' : '84px';
-    fab.style.display = '';
-    fab.textContent = editTouchMode ? 'SALIR DE EDICIÓN' : 'EDITAR ESTÉTICA';
+
+    fab.style.display = 'flex';
+    fab.textContent = editTouchMode ? '✕' : '✎';
+    fab.title = editTouchMode ? 'Salir de edición (arrastra para mover)' : 'Editar estética (arrastra para mover)';
     fab.style.background = editTouchMode ? '#7e22ce' : '#1b1333';
   }
 
@@ -702,6 +779,10 @@
         if (e.target.closest(`#${FAB_ID}`)) {
           e.preventDefault();
           e.stopPropagation();
+          if (fabMoved) {
+            fabMoved = false;
+            return;
+          }
           setTouchEditMode(!editTouchMode);
           return;
         }
