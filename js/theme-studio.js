@@ -113,8 +113,52 @@
   let lastSyncStatus = 'Sin comprobar';
   let isRenderingHost = false;
   let adminObserver = null;
+  let cachedSessionEmail = '';
 
-  const isAdminNow = () => Boolean(window.S && window.S.isAdmin);
+  function getSupabaseClient() {
+    return window.supabase || window.sb || (typeof sb !== 'undefined' ? sb : null);
+  }
+
+  async function refreshSessionEmail() {
+    const client = getSupabaseClient();
+    if (!client?.auth) return;
+    try {
+      if (typeof client.auth.getSession === 'function') {
+        const { data } = await client.auth.getSession();
+        cachedSessionEmail = data?.session?.user?.email || '';
+      } else if (client.auth.session?.user?.email) {
+        cachedSessionEmail = client.auth.session.user.email;
+      }
+    } catch {
+      // Ignorar errores de sesión
+    }
+  }
+
+  const isAdminNow = () => {
+    const s = window.S || window.APP_STATE || null;
+    if (s && (s.isAdmin || s.admin || s.role === 'admin' || s.profile?.is_admin || s.profile?.role === 'admin')) {
+      return true;
+    }
+
+    const client = getSupabaseClient();
+    const email =
+      cachedSessionEmail ||
+      client?.auth?.session?.user?.email ||
+      window.currentUserEmail ||
+      '';
+    if (email && typeof window.isAdminEmail === 'function' && window.isAdminEmail(email)) {
+      return true;
+    }
+
+    const adminScreen = document.getElementById('s-admin');
+    if (adminScreen && (adminScreen.classList.contains('on') || adminScreen.offsetParent !== null)) {
+      return true;
+    }
+    if (document.querySelector('[data-atab="studio"]')) {
+      return true;
+    }
+    return false;
+  };
 
   const escLocal = v =>
     typeof window.esc === 'function'
@@ -142,10 +186,6 @@
 
   function saveMapLocal(map) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
-  }
-
-  function getSupabaseClient() {
-    return window.sb || (typeof sb !== 'undefined' ? sb : null);
   }
 
   function buildCssFromMap(map) {
@@ -213,8 +253,9 @@
       .maybeSingle();
 
     if (error) {
-      lastSyncStatus = `Error: ${error.message}`;
-      if (showToast) notify(`Error nube: ${error.message}`);
+      const isRls = error.status === 403 || error.code === '42501';
+      lastSyncStatus = isRls ? 'Sin permiso RLS (403)' : `Error: ${error.message}`;
+      if (showToast) notify(isRls ? 'Sin permiso RLS en Supabase' : `Error nube: ${error.message}`);
       return;
     }
     if (!data || !data.targets || typeof data.targets !== 'object') {
@@ -299,7 +340,7 @@
       fab.id = FAB_ID;
       fab.type = 'button';
       fab.style.cssText =
-        'position:fixed;right:14px;bottom:14px;z-index:99995;padding:10px 14px;border-radius:999px;' +
+        'position:fixed;right:14px;bottom:14px;z-index:2147483645;padding:10px 14px;border-radius:999px;' +
         'border:1px solid #a855f7;background:#1b1333;color:#fff;font-weight:700;cursor:pointer;';
       document.body.appendChild(fab);
     }
@@ -316,7 +357,7 @@
         banner = document.createElement('div');
         banner.id = BANNER_ID;
         banner.style.cssText =
-          'position:fixed;left:12px;right:12px;top:12px;z-index:99999;background:#1b1333;color:#fff;' +
+          'position:fixed;left:12px;right:12px;top:12px;z-index:2147483646;background:#1b1333;color:#fff;' +
           'border:1px solid #a855f7;padding:10px 12px;border-radius:12px;display:flex;gap:8px;' +
           'align-items:center;justify-content:space-between;font-family:system-ui,sans-serif;';
         banner.innerHTML =
@@ -340,95 +381,8 @@
     ensureFab();
   }
 
-  function openDrawerForElement(el) {
-    if (pickedEl && pickedEl !== el) pickedEl.style.outline = '';
-    pickedEl = el;
-    pickedEl.style.outline = '2px solid #22e6ff';
-    activeSelector = buildSelectorForElement(el, applyToGroup);
-
-    const map = loadMap();
-    const cur = { ...getComputedDefaults(activeSelector), ...(map[activeSelector] || {}) };
-    const txtPreview = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 45);
-
-    let drawer = document.getElementById(DRAWER_ID);
-    if (!drawer) {
-      drawer = document.createElement('div');
-      drawer.id = DRAWER_ID;
-      drawer.style.cssText =
-        'position:fixed;left:10px;right:10px;bottom:64px;z-index:99998;max-height:70vh;overflow:auto;' +
-        'background:#140f26;color:#f3efff;border:1px solid #a855f7;border-radius:14px;padding:14px;' +
-        'box-shadow:0 12px 32px rgba(0,0,0,.65);font-family:system-ui,sans-serif;';
-      document.body.appendChild(drawer);
-    }
-
-    drawer.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-        <div>
-          <div style="font-size:11px;color:#c084fc;font-weight:700;">EDITANDO ELEMENTO</div>
-          <div style="font-size:13px;opacity:.9;">${escLocal(txtPreview || el.tagName.toLowerCase())}</div>
-          <div id="nlDrwSelLabel" style="font-size:11px;opacity:.65;word-break:break-all;">${escLocal(activeSelector)}</div>
-        </div>
-        <button type="button" class="btn sm bad" id="nlDrwClose">CERRAR</button>
-      </div>
-      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:10px;">
-        <input type="checkbox" id="nlDrwGroup" ${applyToGroup ? 'checked' : ''}>
-        Aplicar a todos los iguales (ej. todos los 6cm o botones)
-      </label>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <label style="font-size:12px;">Fuente
-          <select id="nlDrwFont">
-            ${FONTS.map(f => `<option value="${escLocal(f.value)}" ${cur.fontFamily === f.value ? 'selected' : ''}>${f.label}</option>`).join('')}
-          </select>
-        </label>
-        <label style="font-size:12px;">Tamaño (px)
-          <input id="nlDrwSize" type="number" min="9" max="72" value="${Number(cur.fontSize || 16)}">
-        </label>
-        <label style="font-size:12px;">Grosor
-          <select id="nlDrwWeight">
-            <option value="" ${!cur.fontWeight ? 'selected' : ''}>Normal</option>
-            <option value="600" ${cur.fontWeight === '600' ? 'selected' : ''}>Semi</option>
-            <option value="700" ${cur.fontWeight === '700' ? 'selected' : ''}>Bold</option>
-          </select>
-        </label>
-        <label style="font-size:12px;">Color texto
-          <input id="nlDrwColor" type="color" value="${cur.color || '#e9e5ff'}">
-        </label>
-        <label style="font-size:12px;">Fondo
-          <input id="nlDrwBg" placeholder="ej. #2a184b" value="${escLocal(cur.bg || '')}">
-        </label>
-        <label style="font-size:12px;">Bordes
-          <input id="nlDrwRadius" placeholder="ej. 12px" value="${escLocal(cur.radius || '')}">
-        </label>
-        <label style="font-size:12px;">Padding
-          <input id="nlDrwPadding" placeholder="ej. 8px 14px" value="${escLocal(cur.padding || '')}">
-        </label>
-        <label style="font-size:12px;">Alineación
-          <select id="nlDrwAlign">
-            <option value="" ${!cur.align ? 'selected' : ''}>Actual</option>
-            <option value="left" ${cur.align === 'left' ? 'selected' : ''}>Izquierda</option>
-            <option value="center" ${cur.align === 'center' ? 'selected' : ''}>Centro</option>
-            <option value="right" ${cur.align === 'right' ? 'selected' : ''}>Derecha</option>
-          </select>
-        </label>
-        <label style="font-size:12px;grid-column:1/-1;">Líneas
-          <select id="nlDrwWrap">
-            <option value="normal" ${cur.whiteSpace !== 'nowrap' ? 'selected' : ''}>Varias líneas</option>
-            <option value="nowrap" ${cur.whiteSpace === 'nowrap' ? 'selected' : ''}>1 sola línea</option>
-          </select>
-        </label>
-      </div>
-      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-        <button type="button" class="btn sm ok" id="nlDrwSave">GUARDAR Y SINCRONIZAR</button>
-        <button type="button" class="btn sm bad" id="nlDrwReset">QUITAR ESTILO</button>
-      </div>
-    `;
-    drawer.style.display = 'block';
-  }
-
-  async function saveDrawerStyle() {
-    if (!activeSelector) return;
-    const map = loadMap();
-    map[activeSelector] = {
+  function readDrawerValues() {
+    return {
       fontFamily: document.getElementById('nlDrwFont')?.value || '',
       fontSize: Number(document.getElementById('nlDrwSize')?.value || 16),
       fontWeight: document.getElementById('nlDrwWeight')?.value || '',
@@ -439,6 +393,104 @@
       align: document.getElementById('nlDrwAlign')?.value || '',
       whiteSpace: document.getElementById('nlDrwWrap')?.value || 'normal'
     };
+  }
+
+  function openDrawerForElement(el) {
+    try {
+      if (!el) return;
+      if (pickedEl && pickedEl !== el) pickedEl.style.outline = '';
+      pickedEl = el;
+      pickedEl.style.outline = '2px solid #22e6ff';
+      activeSelector = buildSelectorForElement(el, applyToGroup) || el.tagName.toLowerCase();
+
+      const map = loadMap();
+      const cur = { ...getComputedDefaults(activeSelector), ...(map[activeSelector] || {}) };
+      const txtPreview = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 45);
+
+      let drawer = document.getElementById(DRAWER_ID);
+      if (!drawer) {
+        drawer = document.createElement('div');
+        drawer.id = DRAWER_ID;
+        document.body.appendChild(drawer);
+      }
+
+      drawer.style.cssText =
+        'position:fixed;left:10px;right:10px;bottom:64px;z-index:2147483647;max-height:70vh;overflow:auto;' +
+        'background:#140f26;color:#f3efff;border:1px solid #a855f7;border-radius:14px;padding:14px;' +
+        'box-shadow:0 12px 32px rgba(0,0,0,.75);font-family:system-ui,sans-serif;display:block;';
+
+      drawer.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <div>
+            <div style="font-size:11px;color:#c084fc;font-weight:700;">EDITANDO ELEMENTO</div>
+            <div style="font-size:13px;opacity:.95;">${escLocal(txtPreview || el.tagName.toLowerCase())}</div>
+            <div id="nlDrwSelLabel" style="font-size:11px;opacity:.7;word-break:break-all;">${escLocal(activeSelector)}</div>
+          </div>
+          <button type="button" class="btn sm bad" id="nlDrwClose">CERRAR</button>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:10px;">
+          <input type="checkbox" id="nlDrwGroup" ${applyToGroup ? 'checked' : ''}>
+          Aplicar a todos los iguales (ej. todos los 6cm o botones)
+        </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <label style="font-size:12px;">Fuente
+            <select id="nlDrwFont">
+              ${FONTS.map(f => `<option value="${escLocal(f.value)}" ${cur.fontFamily === f.value ? 'selected' : ''}>${f.label}</option>`).join('')}
+            </select>
+          </label>
+          <label style="font-size:12px;">Tamaño (px)
+            <input id="nlDrwSize" type="number" min="9" max="72" value="${Number(cur.fontSize || 16)}">
+          </label>
+          <label style="font-size:12px;">Grosor
+            <select id="nlDrwWeight">
+              <option value="" ${!cur.fontWeight ? 'selected' : ''}>Normal</option>
+              <option value="600" ${cur.fontWeight === '600' ? 'selected' : ''}>Semi</option>
+              <option value="700" ${cur.fontWeight === '700' ? 'selected' : ''}>Bold</option>
+            </select>
+          </label>
+          <label style="font-size:12px;">Color texto
+            <input id="nlDrwColor" type="color" value="${cur.color || '#e9e5ff'}">
+          </label>
+          <label style="font-size:12px;">Fondo
+            <input id="nlDrwBg" placeholder="ej. #2a184b" value="${escLocal(cur.bg || '')}">
+          </label>
+          <label style="font-size:12px;">Bordes
+            <input id="nlDrwRadius" placeholder="ej. 12px" value="${escLocal(cur.radius || '')}">
+          </label>
+          <label style="font-size:12px;">Padding
+            <input id="nlDrwPadding" placeholder="ej. 8px 14px" value="${escLocal(cur.padding || '')}">
+          </label>
+          <label style="font-size:12px;">Alineación
+            <select id="nlDrwAlign">
+              <option value="" ${!cur.align ? 'selected' : ''}>Actual</option>
+              <option value="left" ${cur.align === 'left' ? 'selected' : ''}>Izquierda</option>
+              <option value="center" ${cur.align === 'center' ? 'selected' : ''}>Centro</option>
+              <option value="right" ${cur.align === 'right' ? 'selected' : ''}>Derecha</option>
+            </select>
+          </label>
+          <label style="font-size:12px;grid-column:1/-1;">Líneas
+            <select id="nlDrwWrap">
+              <option value="normal" ${cur.whiteSpace !== 'nowrap' ? 'selected' : ''}>Varias líneas</option>
+              <option value="nowrap" ${cur.whiteSpace === 'nowrap' ? 'selected' : ''}>1 sola línea</option>
+            </select>
+          </label>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+          <button type="button" class="btn sm ok" id="nlDrwPreview">PREVIA YA</button>
+          <button type="button" class="btn sm ok" id="nlDrwSave">GUARDAR Y SINCRONIZAR</button>
+          <button type="button" class="btn sm bad" id="nlDrwReset">QUITAR ESTILO</button>
+        </div>
+      `;
+    } catch (err) {
+      notify('Error al abrir editor: ' + (err?.message || err));
+      console.error(err);
+    }
+  }
+
+  async function saveDrawerStyle() {
+    if (!activeSelector) return;
+    const map = loadMap();
+    map[activeSelector] = readDrawerValues();
     saveMapLocal(map);
     applyThemeStudio();
     await syncSaveRemote(map);
@@ -638,6 +690,18 @@
         return;
       }
 
+      if (e.target.closest('#nlDrwPreview')) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!activeSelector) return;
+        const map = loadMap();
+        map[activeSelector] = readDrawerValues();
+        saveMapLocal(map);
+        applyThemeStudio();
+        notify('Vista previa aplicada');
+        return;
+      }
+
       if (e.target.closest('#nlDrwSave')) {
         e.preventDefault();
         e.stopPropagation();
@@ -796,10 +860,13 @@
 
   async function start() {
     applyThemeStudio();
+    await refreshSessionEmail();
     syncAdminUi();
     await syncLoadRemote(false);
-    // Revisa periódicamente por si #s-admin aparece tras login
-    setInterval(syncAdminUi, 1000);
+    setInterval(async () => {
+      await refreshSessionEmail();
+      syncAdminUi();
+    }, 1500);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
