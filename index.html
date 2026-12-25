@@ -6,7 +6,6 @@
 <link rel="icon" href="data:,">
 <title>NOAH LEXANDER · SISTEMA DE CAZADORES & CATÁLOGO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=16">
@@ -217,7 +216,7 @@
           </select>
         </label>
         <label>Detalles de tu idea
-          <textarea id="inqNotes" rows="4" style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px;font:500 15px Rajdhani" placeholder="Tamaño en cm, zona del cuerpo, estilo, dedicatoria..."></textarea>
+          <textarea id="inqNotes" rows="4" style="width:100%;margin-top:5px;background:rgba(0,0,0,.45);border:1px solid var(--line);color:var(--tx);padding:10px" placeholder="Tamaño en cm, zona del cuerpo, estilo, dedicatoria..."></textarea>
         </label>
       </div>
 
@@ -234,5 +233,18 @@
 <script src="js/auth.js?v=6"></script>
 <script src="js/ui.js?v=22a8ff2"></script>
 <script src="js/app.js?v=8"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const pub = document.getElementById('s-catalog-pub');
+  if (!pub) return;
+  const markHero = () => {
+    const btn = [...pub.querySelectorAll('button,a')].find(el => /encargo a medida/i.test(el.textContent));
+    const box = btn?.closest('.panel, section, div');
+    if (box && box !== pub) box.classList.add('cat-hero');
+  };
+  markHero();
+  new MutationObserver(markHero).observe(pub, { childList: true, subtree: true });
+});
+</script>
 </body>
 </html>
