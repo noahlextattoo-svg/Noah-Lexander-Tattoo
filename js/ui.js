@@ -18,7 +18,7 @@ function toast(msg) {
   toast._t = setTimeout(() => el.classList.remove('on'), 2600);
 }
 
- function rankIdx() {
+function rankIdx() {
   if (typeof RANKS === 'undefined' || !Array.isArray(RANKS) || !RANKS.length) return 0;
   if (S.manualRank !== null && S.manualRank !== undefined && S.manualRank !== '' && RANKS[Number(S.manualRank)]) {
     return Number(S.manualRank);
@@ -31,7 +31,6 @@ function toast(msg) {
   });
   return idx;
 }
-
 
 /* ============ CASILLAS PLEGABLES ADMIN ============ */
 function admBox(title, bodyHtml, { count = null, open = false } = {}) {
@@ -134,15 +133,15 @@ function renderHome() {
     </div>
 
     <div class="panel" style="margin-top:16px;">
-   <div class="row">
-     <div class="tag" style="margin:0;">ACCESOS RÁPIDOS</div>
-     <button class="btn sm" type="button" data-open-inquiry="">ENCARGO<br>A MEDIDA</button>
-   </div>
-   <div class="adm-acts" style="margin-top:10px;">
-     <button class="btn sm ok" type="button" data-go="catalog">VER CATÁLOGO</button>
-     ${typeof DEMO !== 'undefined' && DEMO ? `<button class="btn sm" type="button" id="demoXp">+250 XP DEMO</button>` : ''}
-   </div>
- </div>
+      <div class="row">
+        <div class="tag" style="margin:0;">ACCESOS RÁPIDOS</div>
+        <button class="btn sm" type="button" data-open-inquiry="">ENCARGO<br>A MEDIDA</button>
+      </div>
+      <div class="adm-acts" style="margin-top:10px;">
+        <button class="btn sm ok" type="button" data-go="catalog">VER CATÁLOGO</button>
+        ${typeof DEMO !== 'undefined' && DEMO ? `<button class="btn sm" type="button" id="demoXp">+250 XP DEMO</button>` : ''}
+      </div>
+    </div>
 
     <div class="panel" style="margin-top:16px;">
       <div class="tag">REGISTRO</div>
@@ -157,7 +156,6 @@ function renderHome() {
     </div>
   `;
 }
-
 
 /* ============ RANGOS (REQUISITOS Y BENEFICIOS) ============ */
 function renderRanks() {
@@ -224,8 +222,6 @@ function renderRanks() {
 
   box.innerHTML = summaryHtml + listHtml;
 }
-
-
 
 /* ============ PERFIL ============ */
 function renderProfile() {
@@ -314,13 +310,13 @@ function buildCatalogHtml() {
 
   const headerHtml = `
     <div class="panel" style="margin-bottom:14px;">
-      <div class="row" style="gap:12px;flex-wrap:wrap;">
-        <div>
+      <div class="row cat-head">
+        <div class="cat-head-text">
           <div class="tag" style="margin:0">PORTFOLIO &amp; TIENDA</div>
-          <h2 class="orb" style="margin:4px 0 2px;">GALERÍA DE PIEZAS<br>Y DISEÑOS</h2>
+          <h2 style="margin:4px 0 2px;">GALERÍA DE PIEZAS<br>Y DISEÑOS</h2>
           <p class="mu" style="margin:0;">Explora los diseños listos para reservar, tatuajes realizados, arte y grabados.</p>
         </div>
-        <button class="btn sm ok" type="button" data-open-inquiry="">ENCARGO<br>A MEDIDA</button>
+        <button class="btn sm ok cat-head-btn" type="button" data-open-inquiry="">ENCARGO<br>A MEDIDA</button>
       </div>
     </div>
   `;
