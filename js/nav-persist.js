@@ -16,6 +16,12 @@
   let userNavigatedManually = false;
   let authRetryTimer = null;
 
+  function clearRestoringOverlay() {
+    try {
+      delete document.documentElement.dataset.nlRestoring;
+    } catch {}
+  }
+
   function normalizeSlug(raw) {
     const clean = String(raw || '').replace(/^s-/, '').replace(/^#/, '').trim().toLowerCase();
     return SLUG_MAP[clean] || clean;
@@ -131,9 +137,14 @@
   }
 
   async function restoreSavedScreen(allowAuthRetry = true) {
-    if (userNavigatedManually || restoringScreen) return;
+    if (userNavigatedManually || restoringScreen) {
+      clearRestoringOverlay();
+      return;
+    }
+
     const targetId = getTargetScreenId();
     if (!targetId) {
+      clearRestoringOverlay();
       restoreDone = true;
       return;
     }
@@ -159,21 +170,27 @@
       if (userNavigatedManually) {
         clearInterval(timer);
         restoringScreen = false;
+        clearRestoringOverlay();
         restoreDone = true;
         return;
       }
+
       const current = getCurrentScreenId();
       if (current === targetId || normalizeSlug(current) === normalizeSlug(targetId)) {
         clearInterval(timer);
         restoringScreen = false;
+        clearRestoringOverlay();
         restoreDone = true;
         saveCurrentScreen(true);
         return;
       }
+
       forceScreen(targetId);
+
       if (attempts >= 24) {
         clearInterval(timer);
         restoringScreen = false;
+        clearRestoringOverlay();
         restoreDone = true;
       }
     }, 250);
@@ -202,6 +219,7 @@
         const navHit = e.target.closest('[data-go], [data-screen], [data-nav], [data-tab], [href^="#"]');
         if (e.isTrusted && navHit) {
           userNavigatedManually = true;
+          clearRestoringOverlay();
           restoreDone = true;
           setTimeout(() => saveCurrentScreen(true), 80);
         }
