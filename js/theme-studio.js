@@ -2,18 +2,63 @@
   const STORAGE_KEY = 'nl_theme_targets_v1';
   const STYLE_ID = 'nl-studio-overrides';
   const HOST_ID = 'nl-studio-host';
+  const REMOTE_ROW_ID = 'default';
 
-  const PRESET_TARGETS = [
-    { id: 'pub_tag', label: 'Tag catálogo (PORTFOLIO & TIENDA)', selector: '#publicView .screens .tag' },
-    { id: 'pub_h2', label: 'Título catálogo (GALERÍA DE PIEZAS)', selector: '#publicView .screens h2, #s-catalog-pub h2' },
-    { id: 'pub_mu', label: 'Subtítulo catálogo (.mu)', selector: '#publicView .screens .mu, #s-catalog-pub .mu' },
-    { id: 'encargo_btn', label: 'Botón ENCARGO A MEDIDA', selector: '#s-catalog-pub .cat-head-btn, [data-open-inquiry]' },
-    { id: 'pub_bar_btn', label: 'Botones barra superior pública', selector: '.pub-bar .btn' },
-    { id: 'card_title', label: 'Títulos de tarjetas del catálogo', selector: '.cat-card h3' },
-    { id: 'card_btn', label: 'Botones de tarjetas del catálogo', selector: '.cat-card .btn' },
-    { id: 'auth_h1', label: 'Título acceso (SISTEMA DE CAZADORES)', selector: '#auth h1' },
-    { id: 'nav_btn', label: 'Botones menú lateral / inferior', selector: '.sidebar nav button' },
-    { id: 'all_btn', label: 'Todos los botones (.btn)', selector: '.btn' }
+  const SECTIONS = [
+    {
+      id: 'principal',
+      label: 'Página principal (escaparate)',
+      items: [
+        { label: 'Barra superior · Botones', selector: '.pub-bar .btn' },
+        { label: 'Tag superior (PORTFOLIO & TIENDA)', selector: '#publicView .screens .tag' },
+        { label: 'Título principal (GALERÍA DE PIEZAS)', selector: '#publicView .screens h2, #s-catalog-pub h2' },
+        { label: 'Subtítulo / descripción', selector: '#publicView .screens .mu, #s-catalog-pub .mu' },
+        { label: 'Botón ENCARGO A MEDIDA', selector: '#s-catalog-pub .cat-head-btn, [data-open-inquiry]' },
+        { label: 'Tarjetas · Títulos', selector: '.cat-card h3' },
+        { label: 'Tarjetas · Botones', selector: '.cat-card .btn' }
+      ]
+    },
+    {
+      id: 'inicio',
+      label: 'Inicio (dentro de la app)',
+      items: [
+        { label: 'Encabezados de Inicio', selector: '#s-home h1, #s-home h2, #s-home h3' },
+        { label: 'Textos secundarios de Inicio', selector: '#s-home .mu' },
+        { label: 'Botones de Inicio', selector: '#s-home .btn' }
+      ]
+    },
+    {
+      id: 'catalogo',
+      label: 'Catálogo (dentro de la app)',
+      items: [
+        { label: 'Títulos de sección', selector: '#s-catalog h2, #s-catalog h3' },
+        { label: 'Filtros / categorías', selector: '[data-ccat]' },
+        { label: 'Botones de piezas', selector: '#s-catalog .btn' }
+      ]
+    },
+    {
+      id: 'acceso',
+      label: 'Acceso / Login',
+      items: [
+        { label: 'Título de acceso', selector: '#auth h1' },
+        { label: 'Botón principal de acceso', selector: '#auth .btn' }
+      ]
+    },
+    {
+      id: 'menu',
+      label: 'Menú y navegación',
+      items: [
+        { label: 'Botones del menú', selector: '.sidebar nav button, nav button' }
+      ]
+    },
+    {
+      id: 'general',
+      label: 'General',
+      items: [
+        { label: 'Todos los botones (.btn)', selector: '.btn' },
+        { label: 'Todas las etiquetas (.tag)', selector: '.tag' }
+      ]
+    }
   ];
 
   const FONTS = [
@@ -23,7 +68,9 @@
   ];
 
   let isStudioActive = false;
-  let activeSelector = PRESET_TARGETS[0].selector;
+  let showAdvancedSelector = false;
+  let activeSectionId = SECTIONS[0].id;
+  let activeSelector = SECTIONS[0].items[0].selector;
   let isRenderingHost = false;
 
   const escLocal = v =>
@@ -41,8 +88,38 @@
     }
   }
 
-  function saveMap(map) {
+  function saveMapLocal(map) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+  }
+
+  async function syncSaveRemote(map) {
+    if (!window.sb) return;
+    try {
+      const { error } = await window.sb
+        .from('site_theme_studio')
+        .upsert({ id: REMOTE_ROW_ID, targets: map, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+      if (error) console.warn('theme-studio syncSaveRemote:', error.message);
+    } catch (e) {
+      console.warn('theme-studio syncSaveRemote exception:', e);
+    }
+  }
+
+  async function syncLoadRemote() {
+    if (!window.sb) return;
+    try {
+      const { data, error } = await window.sb
+        .from('site_theme_studio')
+        .select('targets')
+        .eq('id', REMOTE_ROW_ID)
+        .maybeSingle();
+      if (error || !data || !data.targets || typeof data.targets !== 'object') return;
+      saveMapLocal(data.targets);
+      applyThemeStudio();
+      const host = document.getElementById(HOST_ID);
+      if (isStudioActive && host) renderStudioPanel(host, activeSelector);
+    } catch (e) {
+      console.warn('theme-studio syncLoadRemote exception:', e);
+    }
   }
 
   function rgbToHex(rgb) {
@@ -60,7 +137,6 @@
         if (cfg.fontSize) decls.push(`font-size:${Number(cfg.fontSize)}px !important`);
         if (cfg.color) decls.push(`color:${cfg.color} !important`);
         if (cfg.bg) decls.push(`background:${cfg.bg} !important`);
-        if (cfg.align) decls.push(`text-align:${cfg.align} !important`);
         if (cfg.whiteSpace) decls.push(`white-space:${cfg.whiteSpace} !important`);
         return decls.length ? `${sel}{${decls.join(';')}}` : '';
       })
@@ -79,34 +155,22 @@
     el.textContent = buildCssFromMap(map);
   }
 
-  function detectPageSelectors() {
-    const found = [];
-    const seen = new Set(PRESET_TARGETS.map(p => p.selector));
-    document.querySelectorAll('h1, h2, h3, .tag, button, .btn, .mu').forEach((node, idx) => {
-      if (node.closest('#s-admin')) return;
-      const txt = (node.textContent || '').trim().replace(/\s+/g, ' ');
-      if (!txt) return;
-      let sel = '';
-      if (node.id) sel = `#${node.id}`;
-      else if (node.classList.length) {
-        sel = `${node.tagName.toLowerCase()}.${Array.from(node.classList).slice(0, 2).join('.')}`;
-      }
-      if (!sel || seen.has(sel) || found.length >= 25) return;
-      seen.add(sel);
-      found.push({ id: `auto_${idx}`, label: `[Auto] ${txt.slice(0, 32)} (${sel})`, selector: sel });
-    });
-    return [...PRESET_TARGETS, ...found];
+  function findLabelForSelector(selector) {
+    for (const sec of SECTIONS) {
+      const hit = sec.items.find(i => i.selector === selector);
+      if (hit) return `${sec.label.split(' (')[0]} · ${hit.label}`;
+    }
+    return selector;
   }
 
   function getComputedDefaults(selector) {
     const el = document.querySelector(selector);
-    if (!el) return { fontSize: 16, color: '#e9e5ff', bg: '', align: '', whiteSpace: 'normal', fontFamily: '' };
+    if (!el) return { fontSize: 16, color: '#e9e5ff', bg: '', whiteSpace: 'normal', fontFamily: '' };
     const cs = getComputedStyle(el);
     return {
       fontSize: Math.round(parseFloat(cs.fontSize) || 16),
       color: rgbToHex(cs.color),
       bg: '',
-      align: cs.textAlign || '',
       whiteSpace: cs.whiteSpace === 'nowrap' ? 'nowrap' : 'normal',
       fontFamily: ''
     };
@@ -114,17 +178,17 @@
 
   function renderStudioPanel(container, selOverride = '') {
     if (!container) return;
-    const targets = detectPageSelectors();
     const map = loadMap();
-    activeSelector = selOverride || activeSelector || targets[0].selector;
+    const section = SECTIONS.find(s => s.id === activeSectionId) || SECTIONS[0];
+    activeSelector = selOverride || activeSelector || section.items[0].selector;
     const cur = { ...getComputedDefaults(activeSelector), ...(map[activeSelector] || {}) };
 
     const savedListHtml = Object.keys(map).length
       ? Object.entries(map).map(([sel, cfg]) => `
           <div class="adm-row">
             <div>
-              <strong>${escLocal(sel)}</strong>
-              <div class="mu">${cfg.fontSize ? `${cfg.fontSize}px` : 'auto'} · ${cfg.whiteSpace || 'normal'}</div>
+              <strong>${escLocal(findLabelForSelector(sel))}</strong>
+              <div class="mu">${cfg.fontSize ? `${cfg.fontSize}px` : 'auto'} · ${cfg.whiteSpace === 'nowrap' ? '1 línea' : 'normal'}</div>
             </div>
             <div class="adm-acts">
               <button type="button" class="btn sm" data-studio-pick="${escLocal(sel)}">EDITAR</button>
@@ -132,21 +196,28 @@
             </div>
           </div>
         `).join('')
-      : `<p class="mu">Aún no hay elementos personalizados.</p>`;
+      : `<p class="mu">Aún no hay cambios guardados.</p>`;
 
     isRenderingHost = true;
     container.innerHTML = `
       <div class="panel" style="margin-bottom:12px;">
-        <div class="tag">ESTUDIO POR ELEMENTO</div>
+        <div class="tag">ESTUDIO POR SECCIÓN</div>
         <form id="studioElementForm">
-          <label>Elemento predefinido o detectado
-            <select id="stPreset">
-              ${targets.map(t => `<option value="${escLocal(t.selector)}" ${t.selector === activeSelector ? 'selected' : ''}>${escLocal(t.label)}</option>`).join('')}
+          <label>Sección
+            <select id="stSection">
+              ${SECTIONS.map(s => `<option value="${s.id}" ${s.id === section.id ? 'selected' : ''}>${escLocal(s.label)}</option>`).join('')}
             </select>
           </label>
-          <label>Selector CSS exacto (editable)
-            <input id="stSelector" value="${escLocal(activeSelector)}">
+          <label>Elemento de esa sección
+            <select id="stItem">
+              ${section.items.map(it => `<option value="${escLocal(it.selector)}" ${it.selector === activeSelector ? 'selected' : ''}>${escLocal(it.label)}</option>`).join('')}
+            </select>
           </label>
+          ${showAdvancedSelector ? `
+            <label>Selector CSS (avanzado)
+              <input id="stSelector" value="${escLocal(activeSelector)}">
+            </label>
+          ` : `<input id="stSelector" type="hidden" value="${escLocal(activeSelector)}">`}
           <label>Tipografía
             <select id="stFont">
               <option value="" ${!cur.fontFamily ? 'selected' : ''}>Mantener actual</option>
@@ -159,23 +230,25 @@
           <label>Color de texto
             <input id="stColor" type="color" value="${cur.color || '#e9e5ff'}">
           </label>
-          <label>Fondo opcional (vacío = sin tocar)
-            <input id="stBg" placeholder="Ej. rgba(168,85,247,.2) o #140f26" value="${escLocal(cur.bg || '')}">
+          <label>Fondo (opcional)
+            <input id="stBg" placeholder="Vacío = sin tocar" value="${escLocal(cur.bg || '')}">
           </label>
           <label>Ajuste de línea
             <select id="stWrap">
-              <option value="normal" ${cur.whiteSpace !== 'nowrap' ? 'selected' : ''}>Permitir saltos / 2 líneas</option>
-              <option value="nowrap" ${cur.whiteSpace === 'nowrap' ? 'selected' : ''}>Una sola línea (nowrap)</option>
+              <option value="normal" ${cur.whiteSpace !== 'nowrap' ? 'selected' : ''}>Normal (varias líneas)</option>
+              <option value="nowrap" ${cur.whiteSpace === 'nowrap' ? 'selected' : ''}>Una sola línea</option>
             </select>
           </label>
-          <div class="adm-acts" style="margin-top:12px;">
-            <button type="submit" class="btn sm ok">APLICAR Y GUARDAR</button>
+          <div class="adm-acts" style="margin-top:12px;flex-wrap:wrap;">
+            <button type="submit" class="btn sm ok">GUARDAR Y SINCRONIZAR</button>
+            <button type="button" class="btn sm" id="stSyncPull">TRAER DE NUBE</button>
+            <button type="button" class="btn sm" id="stToggleAdv">${showAdvancedSelector ? 'OCULTAR CSS' : 'MODO CSS'}</button>
             <button type="button" class="btn sm bad" id="stClearAll">BORRAR TODO</button>
           </div>
         </form>
       </div>
       <div class="panel">
-        <div class="tag">ELEMENTOS GUARDADOS</div>
+        <div class="tag">CAMBIOS GUARDADOS</div>
         ${savedListHtml}
       </div>
     `;
@@ -220,7 +293,7 @@
     }
   }
 
-  document.addEventListener('click', e => {
+  document.addEventListener('click', async e => {
     const tabBtn = e.target.closest('#s-admin .tabs button[data-atab]');
     if (tabBtn) {
       const key = tabBtn.dataset.atab;
@@ -238,9 +311,23 @@
       return;
     }
 
+    if (e.target.closest('#stToggleAdv')) {
+      showAdvancedSelector = !showAdvancedSelector;
+      renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
+      return;
+    }
+
+    if (e.target.closest('#stSyncPull')) {
+      await syncLoadRemote();
+      if (typeof window.toast === 'function') window.toast('Sincronizado desde la nube');
+      return;
+    }
+
     const pick = e.target.closest('[data-studio-pick]');
     if (pick) {
       activeSelector = pick.getAttribute('data-studio-pick') || activeSelector;
+      const foundSec = SECTIONS.find(s => s.items.some(i => i.selector === activeSelector));
+      if (foundSec) activeSectionId = foundSec.id;
       renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
       return;
     }
@@ -250,31 +337,37 @@
       const sel = del.getAttribute('data-studio-del');
       const map = loadMap();
       delete map[sel];
-      saveMap(map);
+      saveMapLocal(map);
       applyThemeStudio();
+      await syncSaveRemote(map);
       renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
-      if (typeof window.toast === 'function') window.toast('Regla eliminada');
+      if (typeof window.toast === 'function') window.toast('Cambio eliminado');
       return;
     }
 
     if (e.target.closest('#stClearAll')) {
-      localStorage.removeItem(STORAGE_KEY);
+      const empty = {};
+      saveMapLocal(empty);
       applyThemeStudio();
+      await syncSaveRemote(empty);
       renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
-      if (typeof window.toast === 'function') window.toast('Estilos por elemento borrados');
+      if (typeof window.toast === 'function') window.toast('Estilos borrados');
     }
   }, true);
 
   document.addEventListener('change', e => {
-    if (e.target.id === 'stPreset') {
+    if (e.target.id === 'stSection') {
+      activeSectionId = e.target.value;
+      const sec = SECTIONS.find(s => s.id === activeSectionId) || SECTIONS[0];
+      activeSelector = sec.items[0].selector;
+      renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
+    } else if (e.target.id === 'stItem') {
       activeSelector = e.target.value;
-      const input = document.getElementById('stSelector');
-      if (input) input.value = activeSelector;
       renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
     }
   });
 
-  document.addEventListener('submit', e => {
+  document.addEventListener('submit', async e => {
     if (e.target.id !== 'studioElementForm') return;
     e.preventDefault();
     const selector = (document.getElementById('stSelector')?.value || '').trim();
@@ -289,10 +382,11 @@
       bg: (document.getElementById('stBg')?.value || '').trim(),
       whiteSpace: document.getElementById('stWrap')?.value || 'normal'
     };
-    saveMap(map);
+    saveMapLocal(map);
     applyThemeStudio();
+    await syncSaveRemote(map);
     renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
-    if (typeof window.toast === 'function') window.toast('Estilo guardado para el elemento');
+    if (typeof window.toast === 'function') window.toast('Guardado y sincronizado');
   });
 
   const bodyObserver = new MutationObserver(() => {
@@ -300,9 +394,10 @@
     syncAdminUi();
   });
 
-  function start() {
+  async function start() {
     applyThemeStudio();
     syncAdminUi();
+    await syncLoadRemote();
     if (document.body) {
       bodyObserver.observe(document.body, { childList: true, subtree: true });
     }
