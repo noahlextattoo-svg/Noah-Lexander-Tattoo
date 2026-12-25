@@ -106,9 +106,10 @@
   let isStudioActive = false;
   let editTouchMode = false;
   let navPauseMode = false;
+  let drawerMinimized = false;
   let hoveredEl = null;
   let pickedEl = null;
-  let applyToGroup = false;
+  let applyToGroup = true;
   let showAdvancedSelector = false;
   let activeSectionId = SECTIONS[0].id;
   let activeSelector = SECTIONS[0].items[0].selector;
@@ -316,20 +317,26 @@
 
   function buildSelectorForElement(el, groupMode = false) {
     if (!el || el.nodeType !== 1) return '';
-    if (!groupMode && el.id) return `#${cssEscapeIdent(el.id)}`;
-    const cls = Array.from(el.classList || []).filter(c => !c.startsWith('nl-'));
-    if (groupMode && cls.length) {
-      const parentCard = el.closest('.cat-card, .panel, form');
-      return parentCard
-        ? `.${cssEscapeIdent(parentCard.classList[0] || parentCard.tagName.toLowerCase())} .${cssEscapeIdent(cls[0])}`
-        : `.${cls.slice(0, 2).map(cssEscapeIdent).join('.')}`;
+    const tag = el.tagName.toLowerCase();
+    const cls = Array.from(el.classList || []).filter(c => !c.startsWith('nl-') && c !== 'on' && c !== 'active');
+
+    if (groupMode) {
+      if (cls.includes('btn')) return '.btn';
+      if (cls.includes('tag')) return '.tag';
+      if (cls.includes('mu')) return '.mu';
+      if (cls.includes('cat-meta')) return '.cat-meta';
+      if (cls.length) return `.${cssEscapeIdent(cls[0])}`;
+      const screen = el.closest('[id^="s-"]');
+      return screen ? `#${cssEscapeIdent(screen.id)} ${tag}` : tag;
     }
+
+    if (el.id) return `#${cssEscapeIdent(el.id)}`;
     const parts = [];
     let cur = el;
     let depth = 0;
     while (cur && cur.nodeType === 1 && depth < 4) {
       let p = cur.tagName.toLowerCase();
-      const c = Array.from(cur.classList || []).filter(x => !x.startsWith('nl-')).slice(0, 2);
+      const c = Array.from(cur.classList || []).filter(x => !x.startsWith('nl-') && x !== 'on').slice(0, 2);
       if (c.length) p += '.' + c.map(cssEscapeIdent).join('.');
       const par = cur.parentElement;
       if (par) {
@@ -465,7 +472,10 @@
 
   function setTouchEditMode(active) {
     editTouchMode = active;
-    if (!active) navPauseMode = false;
+    if (!active) {
+      navPauseMode = false;
+      drawerMinimized = false;
+    }
     const banner = document.getElementById(BANNER_ID);
     if (active) {
       renderBanner();
@@ -499,12 +509,114 @@
     };
   }
 
+  function applyLivePreviewFromDrawer() {
+    if (!activeSelector) return;
+    const map = loadMap();
+    map[activeSelector] = readDrawerValues();
+    saveMapLocal(map);
+    applyThemeStudio();
+  }
+
+  function renderDrawerBody(el, txtPreview, cur) {
+    const drawer = document.getElementById(DRAWER_ID);
+    if (!drawer) return;
+
+    if (drawerMinimized) {
+      drawer.style.cssText =
+        'position:fixed;left:10px;right:74px;bottom:14px;z-index:2147483647;' +
+        'background:#140f26;color:#f3efff;border:1px solid #a855f7;border-radius:999px;padding:8px 12px;' +
+        'box-shadow:0 8px 24px rgba(0,0,0,.7);font-family:system-ui,sans-serif;display:flex;' +
+        'align-items:center;justify-content:space-between;gap:8px;';
+      drawer.innerHTML = `
+        <div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+          <strong style="color:#c084fc;">EDITANDO:</strong> ${escLocal(activeSelector)}
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button type="button" class="btn sm ok" id="nlDrwToggleMin">ABRIR</button>
+          <button type="button" class="btn sm ok" id="nlDrwSave">GUARDAR</button>
+        </div>
+      `;
+      return;
+    }
+
+    drawer.style.cssText =
+      'position:fixed;left:10px;right:10px;bottom:74px;z-index:2147483647;max-height:62vh;overflow:auto;' +
+      'background:#140f26;color:#f3efff;border:1px solid #a855f7;border-radius:14px;padding:14px;' +
+      'box-shadow:0 12px 32px rgba(0,0,0,.75);font-family:system-ui,sans-serif;display:block;';
+
+    drawer.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+        <div style="min-width:0;">
+          <div style="font-size:11px;color:#c084fc;font-weight:700;">EDITANDO ELEMENTO</div>
+          <div style="font-size:13px;opacity:.95;">${escLocal(txtPreview || el?.tagName?.toLowerCase() || '')}</div>
+          <div id="nlDrwSelLabel" style="font-size:11px;opacity:.7;word-break:break-all;">${escLocal(activeSelector)}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          <button type="button" class="btn sm" id="nlDrwToggleMin">VER PÁGINA</button>
+          <button type="button" class="btn sm bad" id="nlDrwClose">CERRAR</button>
+        </div>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:10px;">
+        <input type="checkbox" id="nlDrwGroup" ${applyToGroup ? 'checked' : ''}>
+        Aplicar a todos los iguales
+      </label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <label style="font-size:12px;">Fuente
+          <select id="nlDrwFont">
+            ${FONTS.map(f => `<option value="${escLocal(f.value)}" ${cur.fontFamily === f.value ? 'selected' : ''}>${f.label}</option>`).join('')}
+          </select>
+        </label>
+        <label style="font-size:12px;">Tamaño (px)
+          <input id="nlDrwSize" type="number" min="9" max="72" value="${Number(cur.fontSize || 16)}">
+        </label>
+        <label style="font-size:12px;">Grosor
+          <select id="nlDrwWeight">
+            <option value="" ${!cur.fontWeight ? 'selected' : ''}>Normal</option>
+            <option value="600" ${cur.fontWeight === '600' ? 'selected' : ''}>Semi</option>
+            <option value="700" ${cur.fontWeight === '700' ? 'selected' : ''}>Bold</option>
+          </select>
+        </label>
+        <label style="font-size:12px;">Color texto
+          <input id="nlDrwColor" type="color" value="${cur.color || '#e9e5ff'}">
+        </label>
+        <label style="font-size:12px;">Fondo
+          <input id="nlDrwBg" placeholder="ej. #2a184b" value="${escLocal(cur.bg || '')}">
+        </label>
+        <label style="font-size:12px;">Bordes
+          <input id="nlDrwRadius" placeholder="ej. 12px" value="${escLocal(cur.radius || '')}">
+        </label>
+        <label style="font-size:12px;">Padding
+          <input id="nlDrwPadding" placeholder="ej. 8px 14px" value="${escLocal(cur.padding || '')}">
+        </label>
+        <label style="font-size:12px;">Alineación
+          <select id="nlDrwAlign">
+            <option value="" ${!cur.align ? 'selected' : ''}>Actual</option>
+            <option value="left" ${cur.align === 'left' ? 'selected' : ''}>Izquierda</option>
+            <option value="center" ${cur.align === 'center' ? 'selected' : ''}>Centro</option>
+            <option value="right" ${cur.align === 'right' ? 'selected' : ''}>Derecha</option>
+          </select>
+        </label>
+        <label style="font-size:12px;grid-column:1/-1;">Líneas
+          <select id="nlDrwWrap">
+            <option value="normal" ${cur.whiteSpace !== 'nowrap' ? 'selected' : ''}>Varias líneas</option>
+            <option value="nowrap" ${cur.whiteSpace === 'nowrap' ? 'selected' : ''}>1 sola línea</option>
+          </select>
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+        <button type="button" class="btn sm ok" id="nlDrwSave">GUARDAR</button>
+        <button type="button" class="btn sm bad" id="nlDrwReset">QUITAR ESTILO</button>
+      </div>
+    `;
+  }
+
   function openDrawerForElement(el) {
     try {
       if (!el) return;
       if (pickedEl && pickedEl !== el) pickedEl.style.outline = '';
       pickedEl = el;
       pickedEl.style.outline = '2px solid #22e6ff';
+      drawerMinimized = false;
       activeSelector = buildSelectorForElement(el, applyToGroup) || el.tagName.toLowerCase();
 
       const map = loadMap();
@@ -518,73 +630,7 @@
         document.body.appendChild(drawer);
       }
 
-      drawer.style.cssText =
-        'position:fixed;left:10px;right:10px;bottom:64px;z-index:2147483647;max-height:70vh;overflow:auto;' +
-        'background:#140f26;color:#f3efff;border:1px solid #a855f7;border-radius:14px;padding:14px;' +
-        'box-shadow:0 12px 32px rgba(0,0,0,.75);font-family:system-ui,sans-serif;display:block;';
-
-      drawer.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
-          <div>
-            <div style="font-size:11px;color:#c084fc;font-weight:700;">EDITANDO ELEMENTO</div>
-            <div style="font-size:13px;opacity:.95;">${escLocal(txtPreview || el.tagName.toLowerCase())}</div>
-            <div id="nlDrwSelLabel" style="font-size:11px;opacity:.7;word-break:break-all;">${escLocal(activeSelector)}</div>
-          </div>
-          <button type="button" class="btn sm bad" id="nlDrwClose">CERRAR</button>
-        </div>
-        <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:10px;">
-          <input type="checkbox" id="nlDrwGroup" ${applyToGroup ? 'checked' : ''}>
-          Aplicar a todos los iguales
-        </label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <label style="font-size:12px;">Fuente
-            <select id="nlDrwFont">
-              ${FONTS.map(f => `<option value="${escLocal(f.value)}" ${cur.fontFamily === f.value ? 'selected' : ''}>${f.label}</option>`).join('')}
-            </select>
-          </label>
-          <label style="font-size:12px;">Tamaño (px)
-            <input id="nlDrwSize" type="number" min="9" max="72" value="${Number(cur.fontSize || 16)}">
-          </label>
-          <label style="font-size:12px;">Grosor
-            <select id="nlDrwWeight">
-              <option value="" ${!cur.fontWeight ? 'selected' : ''}>Normal</option>
-              <option value="600" ${cur.fontWeight === '600' ? 'selected' : ''}>Semi</option>
-              <option value="700" ${cur.fontWeight === '700' ? 'selected' : ''}>Bold</option>
-            </select>
-          </label>
-          <label style="font-size:12px;">Color texto
-            <input id="nlDrwColor" type="color" value="${cur.color || '#e9e5ff'}">
-          </label>
-          <label style="font-size:12px;">Fondo
-            <input id="nlDrwBg" placeholder="ej. #2a184b" value="${escLocal(cur.bg || '')}">
-          </label>
-          <label style="font-size:12px;">Bordes
-            <input id="nlDrwRadius" placeholder="ej. 12px" value="${escLocal(cur.radius || '')}">
-          </label>
-          <label style="font-size:12px;">Padding
-            <input id="nlDrwPadding" placeholder="ej. 8px 14px" value="${escLocal(cur.padding || '')}">
-          </label>
-          <label style="font-size:12px;">Alineación
-            <select id="nlDrwAlign">
-              <option value="" ${!cur.align ? 'selected' : ''}>Actual</option>
-              <option value="left" ${cur.align === 'left' ? 'selected' : ''}>Izquierda</option>
-              <option value="center" ${cur.align === 'center' ? 'selected' : ''}>Centro</option>
-              <option value="right" ${cur.align === 'right' ? 'selected' : ''}>Derecha</option>
-            </select>
-          </label>
-          <label style="font-size:12px;grid-column:1/-1;">Líneas
-            <select id="nlDrwWrap">
-              <option value="normal" ${cur.whiteSpace !== 'nowrap' ? 'selected' : ''}>Varias líneas</option>
-              <option value="nowrap" ${cur.whiteSpace === 'nowrap' ? 'selected' : ''}>1 sola línea</option>
-            </select>
-          </label>
-        </div>
-        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-          <button type="button" class="btn sm ok" id="nlDrwPreview">PREVIA YA</button>
-          <button type="button" class="btn sm ok" id="nlDrwSave">GUARDAR</button>
-          <button type="button" class="btn sm bad" id="nlDrwReset">QUITAR ESTILO</button>
-        </div>
-      `;
+      renderDrawerBody(el, txtPreview, cur);
     } catch (err) {
       notify('Error al abrir editor: ' + (err?.message || err));
     }
@@ -799,15 +845,14 @@
           setTouchEditMode(false);
           return;
         }
-        if (e.target.closest('#nlDrwPreview')) {
+        if (e.target.closest('#nlDrwToggleMin')) {
           e.preventDefault();
           e.stopPropagation();
-          if (!activeSelector) return;
+          drawerMinimized = !drawerMinimized;
           const map = loadMap();
-          map[activeSelector] = readDrawerValues();
-          saveMapLocal(map);
-          applyThemeStudio();
-          notify('Vista previa aplicada');
+          const cur = { ...getComputedDefaults(activeSelector), ...(map[activeSelector] || {}) };
+          const txtPreview = (pickedEl?.textContent || pickedEl?.value || '').trim().replace(/\s+/g, ' ').slice(0, 45);
+          renderDrawerBody(pickedEl, txtPreview, cur);
           return;
         }
         if (e.target.closest('#nlDrwSave')) {
@@ -900,12 +945,23 @@
     true
   );
 
+  document.addEventListener('input', e => {
+    if (e.target.closest(`#${DRAWER_ID}`) && e.target.id !== 'nlDrwGroup') {
+      applyLivePreviewFromDrawer();
+    }
+  });
+
   document.addEventListener('change', e => {
     if (e.target.id === 'nlDrwGroup' && pickedEl) {
       applyToGroup = e.target.checked;
       activeSelector = buildSelectorForElement(pickedEl, applyToGroup);
       const lbl = document.getElementById('nlDrwSelLabel');
       if (lbl) lbl.textContent = activeSelector;
+      applyLivePreviewFromDrawer();
+      return;
+    }
+    if (e.target.closest(`#${DRAWER_ID}`) && e.target.id !== 'nlDrwGroup') {
+      applyLivePreviewFromDrawer();
       return;
     }
     if (e.target.id === 'stSection') {
