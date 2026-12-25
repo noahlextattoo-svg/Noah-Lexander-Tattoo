@@ -117,18 +117,36 @@
   let cachedSessionEmail = '';
 
   function getSupabaseClient() {
-    return window.supabase || window.sb || (typeof sb !== 'undefined' ? sb : null);
+    const candidates = [
+      window.sb,
+      window.supabaseClient,
+      window.supabase && typeof window.supabase.from === 'function' ? window.supabase : null,
+      window.supabase && window.supabase.client,
+      window.supabase && window.supabase.db,
+      typeof sb !== 'undefined' ? sb : null
+    ];
+    for (const c of candidates) {
+      if (c && typeof c.from === 'function') return c;
+    }
+    return null;
+  }
+
+  function getAuthHelper() {
+    const db = getSupabaseClient();
+    if (db && db.auth) return db.auth;
+    if (window.supabase && window.supabase.auth) return window.supabase.auth;
+    return null;
   }
 
   async function refreshSessionEmail() {
-    const client = getSupabaseClient();
-    if (!client?.auth) return;
+    const auth = getAuthHelper();
+    if (!auth) return;
     try {
-      if (typeof client.auth.getSession === 'function') {
-        const { data } = await client.auth.getSession();
+      if (typeof auth.getSession === 'function') {
+        const { data } = await auth.getSession();
         cachedSessionEmail = data?.session?.user?.email || '';
-      } else if (client.auth.session?.user?.email) {
-        cachedSessionEmail = client.auth.session.user.email;
+      } else if (auth.session && auth.session.user && auth.session.user.email) {
+        cachedSessionEmail = auth.session.user.email;
       }
     } catch {}
   }
@@ -138,8 +156,8 @@
     if (s && (s.isAdmin || s.admin || s.role === 'admin' || s.profile?.is_admin || s.profile?.role === 'admin')) {
       return true;
     }
-    const client = getSupabaseClient();
-    const email = cachedSessionEmail || client?.auth?.session?.user?.email || window.currentUserEmail || '';
+    const auth = getAuthHelper();
+    const email = cachedSessionEmail || auth?.session?.user?.email || window.currentUserEmail || '';
     if (email && typeof window.isAdminEmail === 'function' && window.isAdminEmail(email)) {
       return true;
     }
@@ -215,7 +233,7 @@
   async function syncSaveRemote(map) {
     const client = getSupabaseClient();
     if (!client) {
-      lastSyncStatus = 'Solo en este dispositivo';
+      lastSyncStatus = 'Solo en este dispositivo (sin DB)';
       notify('Guardado en este dispositivo');
       return;
     }
@@ -236,7 +254,7 @@
   async function syncLoadRemote() {
     const client = getSupabaseClient();
     if (!client) {
-      lastSyncStatus = 'Solo local';
+      lastSyncStatus = 'Solo local (sin DB)';
       return;
     }
     const { data, error } = await client
