@@ -136,7 +136,7 @@ function renderHome() {
     <div class="panel" style="margin-top:16px;">
    <div class="row">
      <div class="tag" style="margin:0;">ACCESOS RÁPIDOS</div>
-     <button class="btn sm" type="button" data-open-inquiry="">ENCARGO A MEDIDA</button>
+     <button class="btn sm" type="button" data-open-inquiry="">ENCARGO<br>A MEDIDA</button>
    </div>
    <div class="adm-acts" style="margin-top:10px;">
      <button class="btn sm ok" type="button" data-go="catalog">VER CATÁLOGO</button>
