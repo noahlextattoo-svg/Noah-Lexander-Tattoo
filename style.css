@@ -148,6 +148,19 @@ body {
   color: #fecaca;
 }
 
+/* Botones principales de cabecera */
+#btnOpenInquiry,
+#btnOpenClub,
+.header-actions .btn,
+.top-actions .btn {
+  min-height: 64px;
+  padding: 12px 18px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  border-radius: 16px;
+}
+
 /* Formularios */
 label {
   display: flex;
@@ -540,66 +553,51 @@ textarea:focus {
   transform: translate(-50%, 0);
 }
 
-@media (max-width: 900px) {
-  .home-grid {
-    grid-template-columns: 1fr;
-  }
-}
 /* Héroe público: texto a la izquierda, botón ENCARGO A MEDIDA a la derecha */
 #publicView .hero,
 #publicView .panel.hero,
-#publicView .hero-box {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  flex-wrap: wrap;
-}
-
-#publicView .hero > :first-child,
-#publicView .panel.hero > :first-child {
-  flex: 1 1 260px;
-  min-width: 0;
-}
-
-#publicView .hero .btn,
-#publicView .hero-actions,
-#publicView .hero-cta {
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-
-@media (max-width: 640px) {
-  #publicView .hero,
-  #publicView .panel.hero {
-    align-items: flex-start;
-  }
-
-  #publicView .hero .btn {
-    width: 100%;
-  }
-}
-/* Fuerza fila en el panel principal de la galería si contiene el botón de encargo */
-#publicView .panel:has(> button),
-#publicView .panel:has(> a),
+#publicView .hero-box,
 #publicView .hero-head,
-#publicView .gallery-head {
+#publicView .gallery-head,
+#publicView .panel:has(> .btn),
+#publicView .panel:has(> a.btn) {
   display: flex !important;
+  flex-direction: row !important;
   align-items: center !important;
   justify-content: space-between !important;
   gap: 16px !important;
   flex-wrap: wrap !important;
 }
 
-#publicView .panel:has(> button) > :first-child,
-#publicView .panel:has(> a) > :first-child {
-  flex: 1 1 260px;
+#publicView .hero > :first-child,
+#publicView .panel.hero > :first-child,
+#publicView .panel:has(> .btn) > :first-child,
+#publicView .panel:has(> a.btn) > :first-child {
+  flex: 1 1 220px;
   min-width: 0;
 }
 
-@media (max-width: 640px) {
-  #publicView .panel:has(> button) > button,
-  #publicView .panel:has(> a) > a {
-    width: 100%;
+#publicView .hero .btn,
+#publicView .hero-actions,
+#publicView .hero-cta,
+#publicView .panel > .btn,
+#publicView .panel > a.btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .home-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  #publicView .hero,
+  #publicView .panel.hero,
+  #publicView .panel:has(> .btn),
+  #publicView .panel:has(> a.btn) {
+    flex-direction: column !important;
+    align-items: stretch !important;
   }
 }
