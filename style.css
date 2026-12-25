@@ -618,7 +618,7 @@ textarea:focus {
 #s-catalog-pub h1,
 #s-catalog-pub h2 {
   font-family: var(--font-body) !important;
-  font-size: 14px !important;
+  font-size: 22px !important;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: 0.6px;
