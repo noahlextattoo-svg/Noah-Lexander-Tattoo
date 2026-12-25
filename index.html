@@ -17,6 +17,9 @@
   .pub-brand{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
   .pub-brand .tag,.pub-brand strong{display:block;white-space:normal;line-height:1.15}
   .pub-brand strong{font-family:Orbitron;font-size:14px;letter-spacing:1px}
+  .pub-hero{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:6px 0 14px}
+  .pub-hero-kicker{font-family:Orbitron;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--mu);line-height:1.2}
+  .pub-hero-title{font-family:Orbitron;font-size:20px;font-weight:800;letter-spacing:.8px;line-height:1.12}
   .pub-bar>div:last-child{display:flex;gap:8px;align-items:center;flex-shrink:0}
   .pub-bar .btn{min-height:54px!important;height:auto;padding:8px 12px!important;font-size:11px!important;line-height:1.2!important;border-radius:10px!important;text-align:center}
   .modal-bg{position:fixed;inset:0;background:rgba(4,3,10,.86);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
@@ -97,6 +100,7 @@
     .pub-bar{gap:8px;padding:10px 12px}
     .pub-bar>div:last-child{gap:6px}
     .pub-bar .btn{padding:8px 9px!important;font-size:10px!important}
+    .pub-hero-title{font-size:18px}
   }
 </style>
 </head>
@@ -115,6 +119,10 @@
     </div>
   </header>
   <main class="screens" style="padding-bottom:32px">
+    <div class="pub-hero">
+      <div class="pub-hero-kicker">PORTFOLIO &amp; TIENDA</div>
+      <h1 class="pub-hero-title">GALERÍA DE PIEZAS Y<br>DISEÑOS</h1>
+    </div>
     <div id="s-catalog-pub"></div>
   </main>
 </section>
