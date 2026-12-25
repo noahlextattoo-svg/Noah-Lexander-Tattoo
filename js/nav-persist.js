@@ -1,7 +1,6 @@
 (function () {
   const SCREEN_KEY = 'nl_last_screen_v1';
-  const PRIVATE_SCREENS = new Set(['s-admin']);
-  const AUTH_SCREENS = new Set(['s-prof', 's-profile']);
+  const AUTH_SCREENS = new Set(['s-prof', 's-profile', 's-admin']);
   const SLUG_MAP = {
     profile: 'prof',
     prof: 'prof',
@@ -57,10 +56,20 @@
     return hasStoredSupabaseSession();
   }
 
+  function isAdminReady() {
+    const s = window.S || window.APP_STATE || null;
+    if (s && (s.isAdmin || s.role === 'admin' || s.user?.role === 'admin')) return true;
+    const btn = document.getElementById('adminNav');
+    if (btn && !btn.classList.contains('hide') && btn.offsetParent !== null) return true;
+    const panel = document.getElementById('s-admin');
+    if (panel && panel.dataset.studioActive === '1') return true;
+    return false;
+  }
+
   function getCurrentScreenId() {
     const screens = Array.from(document.querySelectorAll('[id^="s-"]'));
     const active = screens.find(el => {
-      if (el.id === 's-admin' && el.dataset.studioActive === '1') return false;
+      if (el.id === 's-admin' && el.dataset.studioActive === '1') return true;
       const style = getComputedStyle(el);
       const visible = style.display !== 'none' && style.visibility !== 'hidden' && el.offsetParent !== null;
       return el.classList.contains('on') || el.classList.contains('active') || visible;
@@ -73,7 +82,7 @@
     if (!force && !restoreDone && Date.now() - bootTime < 2200) return;
 
     const id = getCurrentScreenId();
-    if (!id || id === 's-admin') return;
+    if (!id) return;
     if (!force && id === 's-home' && !userNavigatedManually && !restoreDone) return;
 
     localStorage.setItem(SCREEN_KEY, id);
@@ -96,14 +105,14 @@
 
   function resolveScreenId(raw) {
     const slug = normalizeSlug(raw);
-    if (!slug || slug === 'home' || slug === 'admin') return '';
+    if (!slug || slug === 'home') return '';
     const candidates = slug === 'prof' ? ['s-prof', 's-profile'] : [`s-${slug}`, `s-${raw.replace(/^s-/, '')}`];
     return candidates.find(id => document.getElementById(id)) || candidates[0];
   }
 
   function getTargetScreenId() {
     const hashSlug = (location.hash || '').replace(/^#/, '').trim();
-    if (hashSlug && hashSlug !== 'home' && hashSlug !== 'admin') {
+    if (hashSlug && hashSlug !== 'home') {
       return resolveScreenId(hashSlug);
     }
     return resolveScreenId(localStorage.getItem(SCREEN_KEY) || '');
@@ -129,16 +138,16 @@
       return;
     }
 
-    if (PRIVATE_SCREENS.has(targetId) && !(await isLoggedIn())) {
-      restoreDone = true;
+    const logged = await isLoggedIn();
+    if (AUTH_SCREENS.has(targetId) && !logged && allowAuthRetry) {
+      clearTimeout(authRetryTimer);
+      authRetryTimer = setTimeout(() => restoreSavedScreen(false), 900);
       return;
     }
 
-    const logged = await isLoggedIn();
-    if (AUTH_SCREENS.has(targetId) && !logged && allowAuthRetry) {
-      // Espera a que Supabase hidrate la sesión antes de rendirse
+    if (targetId === 's-admin' && !isAdminReady() && allowAuthRetry) {
       clearTimeout(authRetryTimer);
-      authRetryTimer = setTimeout(() => restoreSavedScreen(false), 900);
+      authRetryTimer = setTimeout(() => restoreSavedScreen(false), 1100);
       return;
     }
 
@@ -180,7 +189,7 @@
       const targetId = getTargetScreenId();
       if (session?.user && AUTH_SCREENS.has(targetId)) {
         restoreDone = false;
-        setTimeout(() => restoreSavedScreen(false), 150);
+        setTimeout(() => restoreSavedScreen(false), 200);
       }
     });
   }
