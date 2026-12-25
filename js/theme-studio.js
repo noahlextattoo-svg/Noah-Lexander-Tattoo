@@ -104,14 +104,14 @@
 
   let isStudioActive = false;
   let editTouchMode = false;
-  let touchPaused = false;
+  let navPauseMode = false;
   let hoveredEl = null;
   let pickedEl = null;
   let applyToGroup = false;
   let showAdvancedSelector = false;
   let activeSectionId = SECTIONS[0].id;
   let activeSelector = SECTIONS[0].items[0].selector;
-  let lastSyncStatus = 'Sin comprobar';
+  let lastSyncStatus = 'Pendiente';
   let isRenderingHost = false;
   let adminObserver = null;
   let cachedSessionEmail = '';
@@ -130,9 +130,7 @@
       } else if (client.auth.session?.user?.email) {
         cachedSessionEmail = client.auth.session.user.email;
       }
-    } catch {
-      // Ignorar errores de sesión
-    }
+    } catch {}
   }
 
   const isAdminNow = () => {
@@ -140,17 +138,11 @@
     if (s && (s.isAdmin || s.admin || s.role === 'admin' || s.profile?.is_admin || s.profile?.role === 'admin')) {
       return true;
     }
-
     const client = getSupabaseClient();
-    const email =
-      cachedSessionEmail ||
-      client?.auth?.session?.user?.email ||
-      window.currentUserEmail ||
-      '';
+    const email = cachedSessionEmail || client?.auth?.session?.user?.email || window.currentUserEmail || '';
     if (email && typeof window.isAdminEmail === 'function' && window.isAdminEmail(email)) {
       return true;
     }
-
     const adminScreen = document.getElementById('s-admin');
     if (adminScreen && (adminScreen.classList.contains('on') || adminScreen.offsetParent !== null)) {
       return true;
@@ -223,8 +215,8 @@
   async function syncSaveRemote(map) {
     const client = getSupabaseClient();
     if (!client) {
-      lastSyncStatus = 'Solo local';
-      notify('Guardado en este dispositivo (sin Supabase)');
+      lastSyncStatus = 'Solo en este dispositivo';
+      notify('Guardado en este dispositivo');
       return;
     }
     const { error } = await client
@@ -232,19 +224,19 @@
       .upsert({ id: REMOTE_ROW_ID, targets: map, updated_at: new Date().toISOString() }, { onConflict: 'id' });
 
     if (error) {
-      lastSyncStatus = `Error: ${error.message}`;
-      notify(`No sincronizó: ${error.message}`);
+      const isRls = error.status === 403 || error.code === '42501';
+      lastSyncStatus = isRls ? 'Sin permiso para guardar (RLS)' : `Error: ${error.message}`;
+      notify(lastSyncStatus);
       return;
     }
-    lastSyncStatus = `OK · ${new Date().toLocaleTimeString()}`;
+    lastSyncStatus = `Sincronizado · ${new Date().toLocaleTimeString()}`;
     notify('Guardado y sincronizado');
   }
 
-  async function syncLoadRemote(showToast = false) {
+  async function syncLoadRemote() {
     const client = getSupabaseClient();
     if (!client) {
-      lastSyncStatus = 'Sin Supabase';
-      if (showToast) notify('No hay conexión con Supabase');
+      lastSyncStatus = 'Solo local';
       return;
     }
     const { data, error } = await client
@@ -255,20 +247,17 @@
 
     if (error) {
       const isRls = error.status === 403 || error.code === '42501';
-      lastSyncStatus = isRls ? 'Sin permiso RLS (403)' : `Error: ${error.message}`;
-      if (showToast) notify(isRls ? 'Sin permiso RLS en Supabase' : `Error nube: ${error.message}`);
+      lastSyncStatus = isRls ? 'Sin permiso de lectura (RLS)' : `Error: ${error.message}`;
       return;
     }
     if (!data || !data.targets || typeof data.targets !== 'object') {
-      lastSyncStatus = 'Nube vacía';
-      if (showToast) notify('No hay estilos guardados en la nube');
+      lastSyncStatus = 'Sin datos en nube';
       return;
     }
     saveMapLocal(data.targets);
     applyThemeStudio();
-    lastSyncStatus = `OK · ${data.updated_at ? new Date(data.updated_at).toLocaleTimeString() : 'nube'}`;
+    lastSyncStatus = `Sincronizado · ${data.updated_at ? new Date(data.updated_at).toLocaleTimeString() : 'ok'}`;
     if (isStudioActive) renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
-    if (showToast) notify('Estilos traídos de la nube');
   }
 
   function cssEscapeIdent(s) {
@@ -280,9 +269,9 @@
     if (!groupMode && el.id) return `#${cssEscapeIdent(el.id)}`;
     const cls = Array.from(el.classList || []).filter(c => !c.startsWith('nl-'));
     if (groupMode && cls.length) {
-      const parentCard = el.closest('.cat-card, .panel');
+      const parentCard = el.closest('.cat-card, .panel, form');
       return parentCard
-        ? `.${cssEscapeIdent(parentCard.classList[0])} .${cssEscapeIdent(cls[0])}`
+        ? `.${cssEscapeIdent(parentCard.classList[0] || parentCard.tagName.toLowerCase())} .${cssEscapeIdent(cls[0])}`
         : `.${cls.slice(0, 2).map(cssEscapeIdent).join('.')}`;
     }
     const parts = [];
@@ -361,13 +350,13 @@
         'align-items:center;justify-content:space-between;font-family:system-ui,sans-serif;';
       document.body.appendChild(banner);
     }
-    const msg = touchPaused
-      ? 'Navegación activa (entra a Inicio, Catálogo, Rangos o Perfil)'
-      : 'Modo tocar: toca un elemento para editarlo';
+    const text = navPauseMode
+      ? 'Navegación libre: entra a Inicio, Catálogo, Rangos o Perfil'
+      : 'Toca cualquier botón, texto o formulario para editarlo';
     banner.innerHTML =
-      `<span>${msg}</span>` +
+      `<span>${text}</span>` +
       '<div style="display:flex;gap:6px;">' +
-      `<button type="button" class="btn sm" id="nlBannerPause">${touchPaused ? 'REANUDAR' : 'PAUSAR'}</button>` +
+      `<button type="button" class="btn sm" id="nlBannerNav">${navPauseMode ? 'VOLVER A EDITAR' : 'NAVEGAR'}</button>` +
       '<button type="button" class="btn sm bad" id="nlBannerExit">SALIR</button>' +
       '</div>';
     banner.style.display = 'flex';
@@ -375,7 +364,7 @@
 
   function setTouchEditMode(active) {
     editTouchMode = active;
-    if (!active) touchPaused = false;
+    if (!active) navPauseMode = false;
     const banner = document.getElementById(BANNER_ID);
     if (active) {
       renderBanner();
@@ -419,7 +408,7 @@
 
       const map = loadMap();
       const cur = { ...getComputedDefaults(activeSelector), ...(map[activeSelector] || {}) };
-      const txtPreview = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 45);
+      const txtPreview = (el.textContent || el.value || '').trim().replace(/\s+/g, ' ').slice(0, 45);
 
       let drawer = document.getElementById(DRAWER_ID);
       if (!drawer) {
@@ -444,7 +433,7 @@
         </div>
         <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:10px;">
           <input type="checkbox" id="nlDrwGroup" ${applyToGroup ? 'checked' : ''}>
-          Aplicar a todos los iguales (ej. todos los 6cm o botones)
+          Aplicar a todos los iguales
         </label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <label style="font-size:12px;">Fuente
@@ -491,13 +480,12 @@
         </div>
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
           <button type="button" class="btn sm ok" id="nlDrwPreview">PREVIA YA</button>
-          <button type="button" class="btn sm ok" id="nlDrwSave">GUARDAR Y SINCRONIZAR</button>
+          <button type="button" class="btn sm ok" id="nlDrwSave">GUARDAR</button>
           <button type="button" class="btn sm bad" id="nlDrwReset">QUITAR ESTILO</button>
         </div>
       `;
     } catch (err) {
       notify('Error al abrir editor: ' + (err?.message || err));
-      console.error(err);
     }
   }
 
@@ -541,12 +529,9 @@
     isRenderingHost = true;
     container.innerHTML = `
       <div class="panel" style="margin-bottom:12px;">
-        <div class="tag">ESTUDIO · NUBE: ${escLocal(lastSyncStatus)}</div>
+        <div class="tag">ESTUDIO · ${escLocal(lastSyncStatus)}</div>
         <div class="adm-acts" style="margin-bottom:10px;flex-wrap:wrap;">
           <button type="button" class="btn sm ok" id="stStartTouchEdit">EDITAR TOCANDO</button>
-          <button type="button" class="btn sm" id="stSyncPull">TRAER DE NUBE</button>
-          <button type="button" class="btn sm" id="stExportJson">COPIAR JSON</button>
-          <button type="button" class="btn sm" id="stImportJson">PEGAR JSON</button>
         </div>
         <form id="studioElementForm">
           <label>Sección
@@ -604,7 +589,7 @@
             </select>
           </label>
           <div class="adm-acts" style="margin-top:12px;flex-wrap:wrap;">
-            <button type="submit" class="btn sm ok">GUARDAR Y SINCRONIZAR</button>
+            <button type="submit" class="btn sm ok">GUARDAR</button>
             <button type="button" class="btn sm" id="stToggleAdv">${showAdvancedSelector ? 'BLOQUEAR CSS' : 'EDITAR CSS'}</button>
             <button type="button" class="btn sm bad" id="stClearAll">BORRAR TODO</button>
           </div>
@@ -673,10 +658,11 @@
   document.addEventListener(
     'mouseover',
     e => {
-      if (!editTouchMode || touchPaused) return;
+      if (!editTouchMode || navPauseMode) return;
       if (e.target.closest(`#${DRAWER_ID}, #${FAB_ID}, #${BANNER_ID}`)) return;
-      if (e.target.closest('.sidebar, nav, .tabs, [data-nav], [data-screen], [data-atab]')) return;
-      const target = e.target.closest('button, a, h1, h2, h3, p, span, label, .tag, .mu, .cat-card, .panel') || e.target;
+      const target =
+        e.target.closest('button, [role="button"], input[type="submit"], a, h1, h2, h3, p, span, label, .tag, .mu, .cat-card, .panel') ||
+        e.target;
       if (!target) return;
       if (hoveredEl && hoveredEl !== target && hoveredEl !== pickedEl) hoveredEl.style.outline = '';
       hoveredEl = target;
@@ -688,71 +674,68 @@
   document.addEventListener(
     'click',
     async e => {
-      if (e.target.closest('input, select, textarea, label')) return;
-
-      const fab = e.target.closest(`#${FAB_ID}`);
-      if (fab) {
-        e.preventDefault();
-        e.stopPropagation();
-        setTouchEditMode(!editTouchMode);
+      if (e.target.closest(`#${DRAWER_ID}, #${FAB_ID}, #${BANNER_ID}`)) {
+        if (e.target.closest(`#${FAB_ID}`)) {
+          e.preventDefault();
+          e.stopPropagation();
+          setTouchEditMode(!editTouchMode);
+          return;
+        }
+        if (e.target.closest('#nlBannerNav')) {
+          e.preventDefault();
+          e.stopPropagation();
+          navPauseMode = !navPauseMode;
+          renderBanner();
+          return;
+        }
+        if (e.target.closest('#nlBannerExit') || e.target.closest('#nlDrwClose')) {
+          e.preventDefault();
+          e.stopPropagation();
+          setTouchEditMode(false);
+          return;
+        }
+        if (e.target.closest('#nlDrwPreview')) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!activeSelector) return;
+          const map = loadMap();
+          map[activeSelector] = readDrawerValues();
+          saveMapLocal(map);
+          applyThemeStudio();
+          notify('Vista previa aplicada');
+          return;
+        }
+        if (e.target.closest('#nlDrwSave')) {
+          e.preventDefault();
+          e.stopPropagation();
+          await saveDrawerStyle();
+          return;
+        }
+        if (e.target.closest('#nlDrwReset') && activeSelector) {
+          e.preventDefault();
+          e.stopPropagation();
+          const map = loadMap();
+          delete map[activeSelector];
+          saveMapLocal(map);
+          applyThemeStudio();
+          await syncSaveRemote(map);
+          if (isStudioActive) renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
+          return;
+        }
         return;
       }
 
-      if (e.target.closest('#nlBannerPause')) {
+      if (editTouchMode && !navPauseMode && isAdminNow()) {
         e.preventDefault();
         e.stopPropagation();
-        touchPaused = !touchPaused;
-        renderBanner();
-        return;
-      }
-
-      if (e.target.closest('#nlBannerExit') || e.target.closest('#nlDrwClose')) {
-        e.preventDefault();
-        e.stopPropagation();
-        setTouchEditMode(false);
-        return;
-      }
-
-      if (e.target.closest('#nlDrwPreview')) {
-        e.preventDefault();
-        e.stopPropagation();
-        if (!activeSelector) return;
-        const map = loadMap();
-        map[activeSelector] = readDrawerValues();
-        saveMapLocal(map);
-        applyThemeStudio();
-        notify('Vista previa aplicada');
-        return;
-      }
-
-      if (e.target.closest('#nlDrwSave')) {
-        e.preventDefault();
-        e.stopPropagation();
-        await saveDrawerStyle();
-        return;
-      }
-
-      if (e.target.closest('#nlDrwReset') && activeSelector) {
-        e.preventDefault();
-        e.stopPropagation();
-        const map = loadMap();
-        delete map[activeSelector];
-        saveMapLocal(map);
-        applyThemeStudio();
-        await syncSaveRemote(map);
-        if (isStudioActive) renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
-        return;
-      }
-
-      if (editTouchMode && !touchPaused && isAdminNow()) {
-        if (e.target.closest(`#${DRAWER_ID}, #${FAB_ID}, #${BANNER_ID}`)) return;
-        if (e.target.closest('.sidebar, nav, .tabs, [data-nav], [data-screen], [data-atab]')) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const target = e.target.closest('button, a, h1, h2, h3, p, span, label, .tag, .mu, .cat-card, .panel') || e.target;
+        const target =
+          e.target.closest('button, [role="button"], input[type="submit"], a, h1, h2, h3, p, span, label, .tag, .mu, .cat-card, .panel') ||
+          e.target;
         openDrawerForElement(target);
         return;
       }
+
+      if (e.target.closest('input, select, textarea, label')) return;
 
       const tabBtn = e.target.closest('#s-admin .tabs button[data-atab]');
       if (tabBtn) {
@@ -773,32 +756,6 @@
 
       if (e.target.closest('#stStartTouchEdit')) {
         setTouchEditMode(true);
-        return;
-      }
-
-      if (e.target.closest('#stSyncPull')) {
-        await syncLoadRemote(true);
-        return;
-      }
-
-      if (e.target.closest('#stExportJson')) {
-        const text = JSON.stringify(loadMap(), null, 2);
-        navigator.clipboard?.writeText(text).then(() => notify('JSON copiado')).catch(() => prompt('Copia el JSON:', text));
-        return;
-      }
-
-      if (e.target.closest('#stImportJson')) {
-        const raw = prompt('Pega aquí el JSON de estilos:');
-        if (!raw) return;
-        try {
-          const parsed = JSON.parse(raw);
-          saveMapLocal(parsed);
-          applyThemeStudio();
-          await syncSaveRemote(parsed);
-          renderStudioPanel(document.getElementById(HOST_ID), activeSelector);
-        } catch {
-          notify('JSON no válido');
-        }
         return;
       }
 
@@ -886,7 +843,7 @@
     applyThemeStudio();
     await refreshSessionEmail();
     syncAdminUi();
-    await syncLoadRemote(false);
+    await syncLoadRemote();
     setInterval(async () => {
       await refreshSessionEmail();
       syncAdminUi();
