@@ -18,7 +18,7 @@ function toast(msg) {
   toast._t = setTimeout(() => el.classList.remove('on'), 2600);
 }
 
-function rankIdx() {
+ function rankIdx() {
   if (typeof RANKS === 'undefined' || !Array.isArray(RANKS) || !RANKS.length) return 0;
   if (S.manualRank !== null && S.manualRank !== undefined && S.manualRank !== '' && RANKS[Number(S.manualRank)]) {
     return Number(S.manualRank);
@@ -31,6 +31,7 @@ function rankIdx() {
   });
   return idx;
 }
+
 
 /* ============ CASILLAS PLEGABLES ADMIN ============ */
 function admBox(title, bodyHtml, { count = null, open = false } = {}) {
