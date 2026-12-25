@@ -95,12 +95,14 @@ function renderHome() {
   if (!box) return;
 
   const idx = rankIdx();
-  const rank = (typeof RANKS !== 'undefined' && RANKS[idx]) ? RANKS[idx] : { k: 'E', min: 0, name: 'Iniciado' };
+  const rank = (typeof RANKS !== 'undefined' && RANKS[idx]) ? RANKS[idx] : { k: 'E', xp: 0, n: 'Iniciado' };
   const next = (typeof RANKS !== 'undefined' && RANKS[idx + 1]) ? RANKS[idx + 1] : null;
   const xp = Number(S.xp || 0);
   const lvl = Math.max(1, Math.floor(xp / 250) + 1);
+  const curMin = Number(rank.xp ?? rank.min ?? 0);
+  const nextMin = next ? Number(next.xp ?? next.min ?? 0) : curMin;
   const pct = next
-    ? Math.max(0, Math.min(100, ((xp - Number(rank.min || 0)) / Math.max(1, Number(next.min || 1) - Number(rank.min || 0))) * 100))
+    ? Math.max(0, Math.min(100, ((xp - curMin) / Math.max(1, nextMin - curMin)) * 100))
     : 100;
 
   const logs = Array.isArray(S.log) ? S.log : [];
@@ -114,7 +116,7 @@ function renderHome() {
           <div>
             <div class="mu" style="font-size:15px;">Bienvenido de nuevo</div>
             <h2 style="margin:2px 0;font-size:24px;">${esc(S.alias || 'Cazador')}</h2>
-            <div class="mu" style="font-size:16px;">Nivel ${lvl} · ${esc(rank.name || `Rango ${rank.k}`)}</div>
+            <div class="mu" style="font-size:16px;">Nivel ${lvl} · ${esc(rank.n || rank.name || `Rango ${rank.k}`)}</div>
           </div>
         </div>
         <div class="rk">${esc(rank.k)}</div>
@@ -128,7 +130,6 @@ function renderHome() {
 
     <div class="res" style="margin-top:12px;">
       <div class="panel"><b class="xp orb">${xp}</b><small>XP</small></div>
-      <div class="panel"><b class="sp orb">${Number(S.sp || 0)}</b><small>PUNTOS HAB.</small></div>
       <div class="panel"><b class="nx orb">${Number(S.noix || 0)}</b><small>NOIX</small></div>
     </div>
 
@@ -154,6 +155,7 @@ function renderHome() {
     </div>
   `;
 }
+
 
 /* ============ RANGOS (REQUISITOS Y BENEFICIOS) ============ */
 function renderRanks() {
