@@ -19,13 +19,15 @@ function toast(msg) {
 }
 
 function rankIdx() {
-  if (typeof RANKS === 'undefined' || !Array.isArray(RANKS)) return 0;
-  if (S.manualRank !== null && S.manualRank !== undefined && RANKS[S.manualRank]) {
+  if (typeof RANKS === 'undefined' || !Array.isArray(RANKS) || !RANKS.length) return 0;
+  if (S.manualRank !== null && S.manualRank !== undefined && S.manualRank !== '' && RANKS[Number(S.manualRank)]) {
     return Number(S.manualRank);
   }
+  const xp = Number(S.xp || 0);
   let idx = 0;
   RANKS.forEach((r, i) => {
-    if (Number(S.xp || 0) >= Number(r.min || 0)) idx = i;
+    const reqXp = Number(r.xp ?? r.min ?? 0);
+    if (xp >= reqXp) idx = i;
   });
   return idx;
 }
