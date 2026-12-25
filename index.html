@@ -16,6 +16,7 @@
   .pub-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(9,7,17,.94);backdrop-filter:blur(12px);position:sticky;top:0;z-index:20}
   .pub-brand{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
   .pub-brand .tag,.pub-brand strong{display:block;white-space:normal;line-height:1.15}
+  .pub-brand strong{font-family:Orbitron;font-size:14px;letter-spacing:1px}
   .pub-bar>div:last-child{display:flex;gap:8px;align-items:center;flex-shrink:0}
   .pub-bar .btn{min-height:54px!important;height:auto;padding:8px 12px!important;font-size:11px!important;line-height:1.2!important;border-radius:10px!important;text-align:center}
   .modal-bg{position:fixed;inset:0;background:rgba(4,3,10,.86);display:flex;align-items:center;justify-content:center;padding:16px;z-index:60}
@@ -94,7 +95,6 @@
   }
   @media (max-width:640px){
     .pub-bar{gap:8px;padding:10px 12px}
-    .pub-brand strong{font-size:12px!important}
     .pub-bar>div:last-child{gap:6px}
     .pub-bar .btn{padding:8px 9px!important;font-size:10px!important}
   }
@@ -107,7 +107,7 @@
   <header class="pub-bar">
     <div class="pub-brand">
       <div class="tag" style="margin:0">NOAH LEXANDER<br>TATTOO</div>
-      <strong style="font-family:Orbitron;font-size:14px;letter-spacing:1px">CATÁLOGO &amp;<br>ENCARGOS</strong>
+      <strong>CATÁLOGO &amp;<br>ENCARGOS</strong>
     </div>
     <div>
       <button class="btn sm ok" type="button" data-open-inquiry="">PEDIR<br>DISEÑO/<br>ENCARGO</button>
