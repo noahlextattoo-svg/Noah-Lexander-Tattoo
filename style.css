@@ -553,3 +553,12 @@ textarea:focus {
   color: var(--ac-2);
   background: rgba(34, 230, 255, 0.08);
 }
+:root{
+  --font-display: 'Chakra Petch', 'Rajdhani', sans-serif;
+}
+
+h1, h2, h3, .orb, .tag, .brand-title{
+  font-family: var(--font-display) !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
