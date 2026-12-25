@@ -9,7 +9,19 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20">
+<script>
+  (function () {
+    const saved = localStorage.getItem('nl_last_screen_v1');
+    const hash = (location.hash || '').replace(/^#/, '').trim();
+    const target = (hash && hash !== 'home') ? `s-${hash}` : saved;
+    if (target && target !== 's-home') {
+      document.documentElement.dataset.nlRestoring = '1';
+      setTimeout(() => { delete document.documentElement.dataset.nlRestoring; }, 2200);
+    }
+  })();
+</script>
 <style>
+  html[data-nl-restoring="1"] [id^="s-"] { opacity: 0; pointer-events: none; }
   .cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:10px}
   .cat-card{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
   .cat-img{width:100%;aspect-ratio:1/1;object-fit:cover;border:1px solid var(--line);background:rgba(0,0,0,.4)}
@@ -265,6 +277,6 @@
 <script src="js/ui.js?v=25"></script>
 <script src="js/app.js?v=12"></script>
 <script src="js/theme-studio.js?v=14"></script>
-<script src="js/nav-persist.js?v=5"></script>
+<script src="js/nav-persist.js?v=9"></script>
 </body>
 </html>
